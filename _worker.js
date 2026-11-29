@@ -10,7 +10,13 @@ const POSTFACH = 'info@knipskopf.de';
 
 const SITZUNG_STUNDEN = 12;
 const RUNDEN = 100000;                       // mehr erlaubt Cloudflare bei PBKDF2 nicht
-const STATUS = { offen: 'Offen', zurueckgemeldet: 'Zurückgemeldet', angenommen: 'Angenommen', abgelehnt: 'Abgelehnt' };
+const STATUS = { offen: 'Offen', zurueckgemeldet: 'Zurückgemeldet', angenommen: 'Angenommen', abgelehnt: 'Abgelehnt', abgeschlossen: 'Abgeschlossen' };
+// Auftrag: entsteht, sobald eine Anfrage angenommen ist
+const AUFTRAG = { angenommen: 'Auftrag angenommen', stattgefunden: 'Termin hat stattgefunden', fertig: 'Auftrag vollständig abgeschlossen' };
+// Rollen und was sie dürfen (geprüft wird immer hier auf dem Server)
+const ROLLEN = ['admin', 'orga', 'mitarbeiter', 'leser'];
+const BEARBEITEN = ['admin', 'orga', 'mitarbeiter'];   // Anfragen bearbeiten
+const VERWALTEN = ['admin', 'orga'];                   // Konten anlegen, Kundenkartei pflegen, Anfragen löschen
 const KATEGORIEN = { event: 'Event / Veranstaltung', werbung: 'Unternehmen & Werbung', reel: 'Reel / Kurzfilm',
   firma: 'Sonstige Firmenfotografie', immobilien: 'Immobilienfotografie', sonstiges: 'Sonstiges' };
 const ARTEN = { mail: 'E-Mail', telefon: 'Telefonisch', whatsapp: 'WhatsApp' };
@@ -48,6 +54,9 @@ async function datenbank(env) {
       'CREATE TABLE IF NOT EXISTS zaehler (art TEXT NOT NULL, wer TEXT NOT NULL, t INTEGER NOT NULL)',
       'CREATE INDEX IF NOT EXISTS zaehler_suche ON zaehler (art, wer, t)',
       'CREATE TABLE IF NOT EXISTS einstellungen (name TEXT PRIMARY KEY, wert TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS kunden (id TEXT PRIMARY KEY, email TEXT UNIQUE, daten TEXT NOT NULL)',
+      // Hauptadmin = das zuerst angelegte Admin-Konto; wird einmal festgehalten und nie überschrieben
+      "INSERT OR IGNORE INTO einstellungen (name, wert) SELECT 'hauptadmin', name FROM benutzer WHERE rolle = 'admin' ORDER BY rowid LIMIT 1",
     ].map(s => env.DB.prepare(s)));
     bereit.add(env.DB);
   }
@@ -187,6 +196,21 @@ async function kontakt(request, env) {
 }
 
 // ---------- Login und Organisation ----------
+const auftragVon = a => a.status === 'abgeschlossen' ? 'fertig' : a.status === 'angenommen' ? (a.auftrag && a.auftrag !== 'fertig' ? a.auftrag : 'angenommen') : '';
+// Anfragestatus und Auftragsstatus passen immer zusammen
+function auftragsstand(alt, status, wunsch) {
+  const war = auftragVon(alt);
+  if (status === 'angenommen') {
+    if (wunsch === 'fertig' && alt.status !== 'abgeschlossen') return { status: 'abgeschlossen', auftrag: 'fertig' };
+    return { status, auftrag: wunsch && wunsch !== 'fertig' ? wunsch : (war && war !== 'fertig' ? war : 'angenommen') };
+  }
+  if (status === 'abgeschlossen') {
+    // war schon abgeschlossen und der Auftrag wird zurückgesetzt: wieder offen
+    if (alt.status === 'abgeschlossen' && wunsch && wunsch !== 'fertig') return { status: 'angenommen', auftrag: wunsch };
+    return { status, auftrag: 'fertig' };
+  }
+  return { status, auftrag: '' };
+}
 async function sitzung(db, request) {
   const token = /(?:^|;\s*)(?:__Host-)?knipskopf=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '')?.[1];
   if (!token) return null;
@@ -256,6 +280,7 @@ async function api(request, env) {
       const r = await db.prepare('INSERT INTO benutzer (name, hash, salz, rolle) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM benutzer)')
         .bind(name, await passwortHash(pw, salz), salz, 'admin').run();
       if (!r.meta.changes) throw new Fehler('Es gibt bereits ein Konto.', 403);
+      await db.prepare("INSERT OR REPLACE INTO einstellungen (name, wert) VALUES ('hauptadmin', ?)").bind(name).run();
       await erfolg();
       return neueSitzung(db, name, 'admin', !lokal);
     }
@@ -269,7 +294,7 @@ async function api(request, env) {
   // ---- Ab hier nur angemeldet ----
   if (!ich) throw new Fehler('Bitte melde dich an.', 401);
   if (post && !gleich(request.headers.get('X-CSRF') || '', ich.csrf)) throw new Fehler('Sitzung abgelaufen. Bitte lade die Seite neu.', 403);
-  const admin = ich.rolle === 'admin';
+  const darf = rollen => { if (!rollen.includes(ich.rolle)) throw new Fehler('Dafür fehlt dir die Berechtigung.', 403); };
 
   if (aktion === 'logout') {
     await db.prepare('DELETE FROM sitzungen WHERE id = ?').bind(ich.id).run();
@@ -277,22 +302,32 @@ async function api(request, env) {
   }
   if (aktion === 'daten') {
     const anfragen = (await db.prepare('SELECT daten FROM anfragen').all()).results.map(z => JSON.parse(z.daten));
-    const benutzer = admin ? (await db.prepare('SELECT name, rolle FROM benutzer ORDER BY name').all()).results : [];
-    return json({ ok: true, anfragen, benutzer });
+    const kunden = (await db.prepare('SELECT daten FROM kunden').all()).results.map(z => JSON.parse(z.daten));
+    let benutzer = [];
+    if (VERWALTEN.includes(ich.rolle)) {
+      const haupt = (await db.prepare("SELECT wert FROM einstellungen WHERE name = 'hauptadmin'").first())?.wert;
+      benutzer = (await db.prepare('SELECT name, rolle FROM benutzer ORDER BY name').all()).results.map(b => ({ ...b, haupt: b.name === haupt }));
+    }
+    return json({ ok: true, anfragen, kunden, benutzer });
   }
   if (!post) throw new Fehler('Ungültige Anfrage.', 405);
 
   if (aktion === 'speichern') {
+    darf(BEARBEITEN);
     const id = wert('id', 40);
     const neu = { status: wert('status', 20), datum: wert('datum', 10), von: wert('von', 5), bis: wert('bis', 5), ort: wert('ort', 200), notiz: wert('notiz', 2000) };
+    const wunsch = wert('auftrag', 20);
+    if (wunsch && !Object.hasOwn(AUFTRAG, wunsch)) throw new Fehler('Unbekannter Auftragsstatus.');
     if (!Object.hasOwn(STATUS, neu.status)) throw new Fehler('Unbekannter Status.');
     if (neu.datum && !/^\d{4}-\d{2}-\d{2}$/.test(neu.datum)) throw new Fehler('Datum ist ungültig.');
     for (const z of [neu.von, neu.bis]) if (z && !/^\d{2}:\d{2}$/.test(z)) throw new Fehler('Uhrzeit ist ungültig.');
     // Mehrere Anläufe, falls jemand gleichzeitig dieselbe Anfrage speichert
+    const wunschStatus = neu.status;
     for (let anlauf = 0; anlauf < 4; anlauf++) {
       const zeile = await db.prepare('SELECT daten, version FROM anfragen WHERE id = ?').bind(id).first();
       if (!zeile) throw new Fehler('Anfrage nicht gefunden.', 404);
       const alt = JSON.parse(zeile.daten);
+      Object.assign(neu, auftragsstand(alt, wunschStatus, wunsch));
       const anders = f => (alt[f] || '') !== neu[f];
       const was = [];
       if (anders('status')) was.push(`Status: ${STATUS[alt.status]} → ${STATUS[neu.status]}`);
@@ -300,6 +335,8 @@ async function api(request, env) {
         const termin = [neu.datum.split('-').reverse().join('.'), neu.von + (neu.bis ? '–' + neu.bis : ''), neu.ort].filter(Boolean);
         was.push('Termin: ' + (termin.join(', ') || 'entfernt'));
       }
+      const vorher = auftragVon(alt);
+      if (vorher !== neu.auftrag) was.push('Auftrag: ' + (vorher ? AUFTRAG[vorher] + ' → ' : '') + (AUFTRAG[neu.auftrag] || 'entfernt'));
       if (anders('notiz')) was.push('Notiz geändert');
       if (!was.length) return json({ ok: true });
       const jetzt = new Date().toISOString();
@@ -326,11 +363,13 @@ async function api(request, env) {
     return json({ ok: true });
   }
 
-  // ---- Nur Admin ----
-  if (!admin) throw new Fehler('Dafür fehlt dir die Berechtigung.', 403);
+  // ---- Nur Admin und Orga ----
+  darf(VERWALTEN);
   const name = wert('name', 60).toLowerCase();
   if (aktion === 'benutzer-neu') {
-    const pw = wert('passwort'), rolle = wert('rolle') === 'admin' ? 'admin' : 'mitarbeiter';
+    const pw = wert('passwort'), rolle = wert('rolle', 20);
+    if (!ROLLEN.includes(rolle)) throw new Fehler('Unbekannte Rolle.');
+    if (rolle === 'admin') darf(['admin']);              // Orga darf niemanden zum Admin machen
     pruefeKonto(name, pw);
     const salz = zufall(16);
     const r = await db.prepare('INSERT OR IGNORE INTO benutzer (name, hash, salz, rolle) VALUES (?, ?, ?, ?)')
@@ -339,16 +378,60 @@ async function api(request, env) {
     return json({ ok: true });
   }
   if (aktion === 'benutzer-weg') {
+    darf(['admin']);
     if (name === ich.name) throw new Fehler('Du kannst dich nicht selbst löschen.');
-    // Löscht nur, wenn der Handelnde in diesem Moment noch Admin ist: so bleibt immer mindestens einer übrig
-    await db.batch([
-      db.prepare("DELETE FROM benutzer WHERE name = ? AND EXISTS (SELECT 1 FROM benutzer WHERE name = ? AND rolle = 'admin')").bind(name, ich.name),
+    // Alle Regeln stehen in EINEM Befehl: Hauptadmin nie, andere Admins nur durch den Hauptadmin,
+    // und nur, wenn der Handelnde in diesem Moment noch Admin ist
+    const haupt = "(SELECT wert FROM einstellungen WHERE name = 'hauptadmin')";
+    const [weg] = await db.batch([
+      db.prepare(`DELETE FROM benutzer WHERE name = ? AND name <> ${haupt} AND (rolle <> 'admin' OR ? = ${haupt}) AND EXISTS (SELECT 1 FROM benutzer WHERE name = ? AND rolle = 'admin')`)
+        .bind(name, ich.name, ich.name),
       db.prepare('DELETE FROM sitzungen WHERE name NOT IN (SELECT name FROM benutzer)'),
     ]);
+    if (!weg.meta.changes) throw new Fehler('Dieses Konto darfst du nicht löschen.', 403);
     return json({ ok: true });
   }
   if (aktion === 'anfrage-weg') {
     await db.prepare('DELETE FROM anfragen WHERE id = ?').bind(wert('id', 40)).run();
+    return json({ ok: true });
+  }
+
+  // ---- Kundenkartei ----
+  if (aktion === 'kunde-speichern') {
+    const id = wert('id', 40), anfrage = wert('anfrage', 40);
+    const k = { firma: wert('firma', 120), name: wert('name', 120), email: wert('email', 160), telefon: wert('telefon', 60), adresse: wert('adresse', 300), notiz: wert('notiz', 2000) };
+    if (!k.firma && !k.name) throw new Fehler('Bitte einen Namen oder Firmennamen eintragen.');
+    if (k.email && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(k.email)) throw new Fehler('Die E-Mail-Adresse ist ungültig.');
+    const mailKlein = k.email.toLowerCase() || null, jetzt = new Date().toISOString();
+    let satz;
+    try {
+      if (id) {
+        const alt = await db.prepare('SELECT daten FROM kunden WHERE id = ?').bind(id).first();
+        if (!alt) throw new Fehler('Kunde nicht gefunden.', 404);
+        satz = { ...JSON.parse(alt.daten), ...k, geaendert_von: ich.name, geaendert_am: jetzt };
+        await db.prepare('UPDATE kunden SET email = ?, daten = ? WHERE id = ?').bind(mailKlein, JSON.stringify(satz), id).run();
+      } else {
+        satz = { id: zufall(8), ...k, angelegt_von: ich.name, angelegt_am: jetzt, geaendert_von: '', geaendert_am: '' };
+        await db.prepare('INSERT INTO kunden (id, email, daten) VALUES (?, ?, ?)').bind(satz.id, mailKlein, JSON.stringify(satz)).run();
+      }
+    } catch (e) {
+      if (/UNIQUE/i.test(e.message)) throw new Fehler('Diese E-Mail-Adresse steht schon in der Kartei.', 409);
+      throw e;
+    }
+    // Aus einer Anfrage angelegt: Anfrage mit dem Kunden verknüpfen und im Verlauf festhalten
+    for (let anlauf = 0; anfrage && anlauf < 4; anlauf++) {
+      const zeile = await db.prepare('SELECT daten, version FROM anfragen WHERE id = ?').bind(anfrage).first();
+      if (!zeile) break;
+      const a = JSON.parse(zeile.daten);
+      a.kunde = satz.id;
+      a.verlauf = [...(a.verlauf || []), { wer: ich.name, wann: jetzt, was: 'In die Kundenkartei aufgenommen' }].slice(-200);
+      const r = await db.prepare('UPDATE anfragen SET daten = ?, version = version + 1 WHERE id = ? AND version = ?').bind(JSON.stringify(a), anfrage, zeile.version).run();
+      if (r.meta.changes) break;
+    }
+    return json({ ok: true, id: satz.id });
+  }
+  if (aktion === 'kunde-weg') {
+    await db.prepare('DELETE FROM kunden WHERE id = ?').bind(wert('id', 40)).run();
     return json({ ok: true });
   }
   throw new Fehler('Unbekannte Aktion.', 404);
