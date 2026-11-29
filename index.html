@@ -323,14 +323,6 @@ button.row:hover{border-color:var(--gold)}
 .badge.a-angenommen{color:var(--gold)}.badge.a-stattgefunden{color:#6cc4ff}.badge.a-fertig{color:#5fd68b}.badge.a-abgebrochen{color:#ff8080}
 .empty{color:var(--muted);padding:14px 0}
 .org-sub{font-size:18px;margin:24px 0 10px}
-.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;max-width:760px}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:760px}
-.cal b{font-size:12px;color:var(--muted);text-align:center}
-.cal button{min-height:54px;border:1px solid rgba(255,255,255,.12);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 1px;font-size:14px}
-.cal button.today{border-color:var(--gold)}
-.cal button.busy{background:rgba(95,214,139,.16);border-color:#5fd68b}
-.cal button[aria-pressed="true"]{outline:2px solid var(--gold)}
-.cal button small{font-size:11px;color:#8be8ad;line-height:1.2}
 #detail dl,#kunde dl{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:6px 14px;font-size:14.5px;margin-top:10px}
 #detail dt,#kunde dt{color:var(--muted)}
 #detail dd,#kunde dd{overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
@@ -373,15 +365,164 @@ button.row:hover{border-color:var(--gold)}
 
 /* ---------- Eigene Seiten und Bereichswahl ---------- */
 .detail.formpage{border-top:0;padding-block:24px 56px}
-.org-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px;max-width:760px}
-.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:86px;padding:12px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);font-weight:700;font-size:16px}
-.tile .i{width:28px;height:28px;color:var(--gold)}
-.tile:hover{border-color:var(--gold)}
-.tile[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#14100a}
-.tile[aria-pressed="true"] .i{color:#14100a}
-.org-tabs:has([data-tab="aktivitaet"][hidden]) .tile[data-tab="konten"]{grid-column:1/-1}
-@media (min-width:700px){.org-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.org-tabs:has([data-tab="aktivitaet"][hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}.org-tabs:has([data-tab="aktivitaet"][hidden]) .tile[data-tab="konten"]{grid-column:auto}}
-@media (min-width:1000px){.org-tabs{max-width:920px;grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* ---------- Gemeinsames Aussehen: Kunden, Kalender, Aktivitäten ---------- */
+.kopf-btn{min-height:42px;padding:8px 18px;font-size:14.5px}
+.karte{min-width:0;background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:border-color .2s}
+.karte:hover{border-color:rgba(255,184,20,.4)}
+.karte h4{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.spalte{display:flex;flex-direction:column;gap:14px;min-width:0}
+.duo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.leise{color:var(--muted);font-size:13.5px}
+.karte input[type=search],.karte select,.a-leiste input,.a-leiste select,.k-notizfeld{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:#08090b;border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
+.k-listenkarte{display:flex;flex-direction:column;gap:8px}
+.k-liste{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow-y:auto}
+.k-zeile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;flex:none}
+.k-zeile:hover{border-color:var(--gold)}
+.k-zeile[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,184,20,.12)}
+.k-icon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--gold);flex:none}
+.k-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.k-text small{display:block;color:var(--muted);font-size:12.5px}
+.status-punkt{width:11px;height:11px;border-radius:50%;flex:none;background:#5fd68b}
+.status-punkt.inaktiv{background:#ff8080}.status-punkt.archiv{background:#777}
+.kunden>#k-detail,.k-zurueck{display:none}
+.kunden.offen>#k-detail{display:flex}.kunden.offen>.k-listenkarte{display:none}.kunden.offen .k-zurueck{display:block;align-self:flex-start}
+.k-oben{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.kdnr{border:1.5px solid var(--gold);border-radius:10px;padding:6px 14px}
+.kdnr small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kdnr strong{font-size:22px;color:var(--gold)}
+.pille{border:1px solid #5fd68b;color:#5fd68b;border-radius:20px;padding:3px 13px;font-size:13px;font-weight:700}
+.pille.inaktiv{border-color:#ff8080;color:#ff8080}.pille.archiv{border-color:#999;color:#bbb}
+.k-aktionen{position:relative;margin-left:auto}
+.k-punkte{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;font-size:22px;font-weight:700;line-height:1;transition:background .2s,border-color .2s,color .2s}
+.k-punkte:hover,.k-punkte[aria-expanded="true"]{background:var(--gold);border-color:var(--gold);color:#14100a}
+.k-menue{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:200px;padding:6px;background:#14171d;border:1px solid var(--gold);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.k-menue button{min-height:44px;padding:9px 12px;border-radius:8px;text-align:left;font-size:15px;white-space:nowrap}
+.k-menue button:hover,.k-menue button:focus-visible{background:rgba(255,184,20,.16)}
+.k-menue .gefahr{color:#ff8080}
+.k-name{font-size:clamp(24px,3vw,32px);line-height:1.2;overflow-wrap:anywhere;margin-bottom:4px}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.paare{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.paare dt{color:var(--muted)}.paare dd{overflow-wrap:anywhere;user-select:text}.paare a:hover{color:var(--gold)}
+.alt-adresse{margin-top:10px;font-size:13.5px;color:var(--gold)}
+.k-statkarte{padding:12px 16px}.k-statkarte h4{margin-bottom:6px}
+.k-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;text-align:center;max-width:420px}
+.kennzahl strong{display:block;font-size:22px;line-height:1.2}
+.kennzahl small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+.ring{width:54px;height:54px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--panel) 74%,transparent 76%),conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
+.ring strong{font-size:11.5px}
+.k-notizfeld{resize:vertical;min-height:150px}
+.k-notizfeld+.btn{margin-top:10px}
+.cal-leiste{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cal-leiste .gruppe{display:flex;flex-wrap:wrap;gap:6px}
+.raster-roll{overflow-x:auto}
+.raster{display:grid;grid-template-columns:48px repeat(var(--tage),minmax(96px,1fr));min-width:720px}
+.raster.ein-tag{min-width:0;grid-template-columns:48px minmax(0,1fr)}
+.ecke{position:sticky;left:0;z-index:3;background:var(--panel);font-size:11px;color:var(--muted);align-self:center}
+.tag-kopf{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.tag-kopf small{display:block;color:var(--muted);font-size:12px}
+.tag-kopf strong{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-size:16px}
+.tag-kopf.heute strong{background:var(--gold);color:#14100a}.tag-kopf.heute small{color:var(--gold)}
+.stunde{font-size:11px;color:var(--muted);padding-top:4px}
+.ganz{padding:3px;display:flex;flex-direction:column;gap:3px;border-left:1px solid rgba(255,255,255,.1);min-width:0}
+.stunden,.tag-spalte{position:relative;height:576px;margin:8px 0}
+.stunden{position:sticky;left:0;z-index:3;background:var(--panel)}
+.stunden span{position:absolute;left:0;transform:translateY(-50%);font-size:11px;color:var(--muted)}
+.tag-spalte{min-width:0;border-left:1px solid rgba(255,255,255,.1);background:repeating-linear-gradient(rgba(255,255,255,.1) 0 1px,transparent 1px 48px);border-bottom:1px solid rgba(255,255,255,.1)}
+.tag-spalte.heute{background-color:rgba(255,184,20,.08)}
+.ev{display:block;text-align:left;overflow:hidden;border-radius:7px;border:1px solid;border-left-width:3px;padding:3px 5px;font-size:11.500px;line-height:1.3;min-width:0}
+.ev strong,.ev span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.im-raster{position:absolute}
+.ev:hover{filter:brightness(1.25);z-index:2}
+.auftrag.ev,.chip-ev.auftrag{background:#3a2d0c;border-color:var(--gold)}
+.eigen.ev,.chip-ev.eigen{background:#10293d;border-color:#6cc4ff}
+.monat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.monat>b,.mini>b{font-size:12px;color:var(--muted);text-align:center}
+.zelle{min-width:0;min-height:62px;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:3px}
+.zelle.fremd{opacity:.45}.zelle.heute{border-color:var(--gold);background:rgba(255,184,20,.1)}
+.tageszahl{align-self:flex-start;min-width:28px;min-height:28px;border-radius:50%;font-size:13px}
+.zelle.heute .tageszahl{background:var(--gold);color:#14100a;font-weight:700}
+.chip-ev{display:block;width:100%;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;border-radius:4px;border:0;border-left:3px solid;padding:2px 4px}
+.zelle small{font-size:11px;color:var(--muted)}
+@media (max-width:600px){.chip-ev{height:7px;padding:0;font-size:0;border-left:0}.chip-ev.auftrag{background:var(--gold)}.chip-ev.eigen{background:#6cc4ff}}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.mini button{position:relative;min-height:32px;border-radius:7px;font-size:13px;border:1px solid transparent}
+.mini button:hover,.mini button[aria-pressed="true"]{border-color:var(--gold)}
+.mini button.heute{background:var(--gold);color:#14100a;font-weight:700}
+.mini button.belegt::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.500px;border-radius:50%;background:#6cc4ff}
+.t-liste{display:flex;flex-direction:column;gap:8px}
+.t-liste h4{margin:8px 0 0;color:var(--muted)}.t-liste h4.heute{color:var(--gold)}
+.t-zeile{display:block;width:100%;text-align:left;border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.t-zeile.eigen{border-left-color:#6cc4ff}
+.t-zeile:hover{background:rgba(255,255,255,.05)}
+.t-zeile small{display:block;color:var(--muted);font-size:12.5px}.t-zeile small.zeit{color:var(--text)}
+.legende{display:flex;gap:16px;font-size:12.5px;color:var(--muted)}
+.legende span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--gold)}
+.legende .eigen::before{background:#6cc4ff}
+.badge.t-blau{color:#6cc4ff}
+.stat-reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;transition:border-color .2s,transform .2s}
+.stat:hover{border-color:var(--gold);transform:translateY(-2px)}
+.stat .i{width:22px;height:22px;color:var(--gold)}
+.stat strong{display:block;font-size:30px;line-height:1.2}
+.stat small{display:block;color:var(--muted);font-size:13px}
+.a-leiste{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.a-leiste input{flex:2 1 220px}.a-leiste select{flex:1 1 160px;width:auto;background:var(--panel)}
+.a-zeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1);align-items:start}
+.a-zeile:last-child{border-bottom:0}
+.a-kopf{display:none;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.a-zeit strong{display:block;font-size:14px}.a-zeit small,.a-text small{display:block;color:var(--muted);font-size:12.5px}
+.a-wer{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.a-wer i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(255,184,20,.18);color:var(--gold);font-style:normal;font-weight:700;font-size:12px;flex:none}
+.a-text{grid-column:1/-1;font-size:14.5px;overflow-wrap:anywhere}
+.a-ziel{display:inline-block;margin-top:2px;font-size:12.5px;color:var(--gold)}button.a-ziel{text-decoration:underline;min-height:28px}
+.tag-art{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;color:#6cc4ff}
+.tag-art.erstellt{color:#5fd68b}.tag-art.geloescht{color:#ff8080}.tag-art.geplant{color:#b9a6ff}.tag-art.abgeschlossen{color:var(--gold)}.tag-art.anfrage{color:#4fe0d0}
+#a-mehr{margin-top:10px}
+.a-art{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer}
+.a-art input{width:20px;height:20px;accent-color:var(--gold)}.a-art b{margin-left:auto;font-size:13px}
+#a-chart svg{display:block;width:100%;height:auto}
+#a-chart .achse{stroke:rgba(255,255,255,.2)}#a-chart .linie{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+#a-chart .flaeche{fill:rgba(255,184,20,.14)}#a-chart .messpunkt{fill:var(--gold);opacity:0}#a-chart .messpunkt:hover{opacity:1}
+.a-achse{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted)}
+.formdialog .stack{text-align:left;margin-top:14px}
+.legal.formdialog form button{border:0}
+.wahl{border:0;display:flex;flex-wrap:wrap;gap:8px 20px}.wahl legend{font-weight:700;margin-bottom:4px}
+.wahl label{display:flex;align-items:center;gap:8px;min-height:40px}.wahl input{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+.stack .wahl input{width:20px;min-height:0}
+.plz-ort{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}.plz-ort.gleich{grid-template-columns:repeat(2,minmax(0,1fr))}
+#t-kunde-zeigen{margin-top:12px}
+@media (min-width:700px){.a-zeile{grid-template-columns:100px minmax(110px,1fr) 150px minmax(0,2.4fr)}.a-text{grid-column:auto}.a-kopf{display:grid}}
+@media (min-width:700px) and (max-width:1199px){.akt>.spalte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.kal>.spalte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){
+  .duo.kunden{grid-template-columns:290px minmax(0,1fr)}
+  .kunden>#k-detail,.kunden.offen>#k-detail{display:flex}.kunden.offen>.k-listenkarte{display:flex}.kunden .k-zurueck,.kunden.offen .k-zurueck{display:none}
+}
+@media (min-width:1200px){.duo.kal,.duo.akt{grid-template-columns:minmax(0,1fr) 270px}}
+.org-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.org-main,.org-side{min-width:0}
+.org-head h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin:2px 0}
+.org-unter,#who{color:var(--muted);font-size:14px}
+#who{margin-top:4px}
+.nav-knopf{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--gold);border-radius:10px;background:var(--panel);font-weight:700;font-size:16px;text-align:left}
+.striche,.striche::before,.striche::after{display:block;width:20px;height:2px;border-radius:2px;background:var(--gold)}
+.striche{position:relative;flex:none}
+.striche::before,.striche::after{content:"";position:absolute;left:0}
+.striche::before{top:-6px}.striche::after{top:6px}
+.org-nav{display:none;flex-direction:column;gap:4px;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.org-side.offen .org-nav{display:flex}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;border:1px solid transparent;border-radius:9px;text-align:left;font-weight:700;font-size:15.5px;transition:background .2s,border-color .2s,color .2s}
+.nav-item .i{width:21px;height:21px;flex:none;color:var(--gold)}
+.nav-item:hover,.nav-item:focus-visible{border-color:var(--gold);background:rgba(255,255,255,.04)}
+.nav-item[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#14100a}
+.nav-item[aria-pressed="true"] .i{color:#14100a}
+.punkt{margin-left:auto;min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:13.5px;line-height:1;background:var(--gold);color:#14100a}
+.nav-item[aria-pressed="true"] .punkt{background:#14100a;color:var(--gold)}
+@media (min-width:900px){
+  .org-grid{grid-template-columns:230px minmax(0,1fr);gap:28px;align-items:start}
+  .org-side{position:sticky;top:calc(var(--head) + env(safe-area-inset-top,0px) + 16px);display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - var(--head) - 32px);overflow-y:auto}
+  .nav-knopf{display:none}
+  .org-nav{display:flex;flex:none;margin-top:0}
+}
 .gate{width:min(460px,calc(100% - 24px));padding:22px 18px;text-align:center}
 .gate p{color:var(--muted);margin-top:10px}
 .gate-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:14px 0 18px}
@@ -446,9 +587,6 @@ button.row:hover{border-color:var(--gold)}
 .org-actions .chip{transition:background .2s,color .2s,border-color .2s,transform .2s}
 .org-actions .chip:hover,.org-actions .chip:focus-visible{background:var(--gold);border-color:var(--gold);color:#14100a;font-weight:700;transform:translateY(-1px)}
 .row.neu,button.row.neu:hover{border:2px solid var(--gold);box-shadow:0 0 14px rgba(255,184,20,.3)}
-.tile{position:relative}
-.tile .punkt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:13.5px;line-height:1;background:var(--gold);color:#14100a}
-.tile[aria-pressed="true"] .punkt{background:#14100a;color:var(--gold)}
 #detail .d-foot{justify-content:flex-end}
 .org-actions #reload{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 #reload .i{width:21px;height:21px}
@@ -458,12 +596,9 @@ button.row:hover{border-color:var(--gold)}
 #result-text{white-space:pre-line;overflow-wrap:anywhere}
 .k-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .k-bar input{flex:1 1 220px;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
-.zahlen{display:flex;flex-wrap:wrap;gap:6px}
-.zahlen .badge{color:var(--muted)}
-.zahlen .badge.an{color:#5fd68b}
 .hilfe{display:block;color:var(--muted);font-size:13px;margin-top:6px}
 
-#k-anfragen .row{text-align:left}
+
 
 /* Einblenden beim Scrollen: Inhalt bleibt immer sichtbar */
 .reveal.go{animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--d,0s)}
@@ -941,17 +1076,22 @@ button.row:hover{border-color:var(--gold)}
 <section class="formpage" id="org-seite" hidden>
   <div class="wrap">
     <p class="demo" id="org-demo" hidden>Testansicht: Alle Einträge sind Beispiele. Änderungen gehen beim Neuladen verloren.</p>
+    <div class="org-grid">
+    <aside class="org-side">
+      <button type="button" class="nav-knopf" id="org-menue" aria-expanded="false" aria-controls="tabs"><span class="striche" aria-hidden="true"></span><span id="org-menue-titel">Anfragen</span><b class="punkt" id="neu-zahl-menue" hidden></b></button>
+      <div class="org-nav" id="tabs" role="navigation" aria-label="Organisation">
+        <button type="button" class="nav-item" data-tab="anfragen" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#mail"/></svg><span>Anfragen</span><b class="punkt" id="neu-zahl" hidden></b></button>
+        <button type="button" class="nav-item" data-tab="kalender" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#cal"/></svg><span>Kalender</span></button>
+        <button type="button" class="nav-item" data-tab="auftraege" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#auftrag"/></svg><span>Aufträge</span></button>
+        <button type="button" class="nav-item" data-tab="kunden" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#kartei"/></svg><span>Kunden</span></button>
+        <button type="button" class="nav-item" data-tab="aktivitaet" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#pulse"/></svg><span>Aktivitäten</span></button>
+        <button type="button" class="nav-item" data-tab="konten" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#people"/></svg><span>Benutzer</span></button>
+      </div>
+    </aside>
+    <div class="org-main">
     <div class="org-head">
-      <div><p class="kicker">Organisation</p><p id="who"></p></div>
-      <div class="org-actions"><button type="button" class="chip" id="reload" aria-label="Aktualisieren" title="Aktualisieren"><svg class="i" aria-hidden="true"><use href="#sync"/></svg></button><button type="button" class="chip" id="logout">Abmelden</button></div>
-    </div>
-    <div class="org-tabs" id="tabs">
-      <button type="button" class="tile" data-tab="anfragen" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#mail"/></svg><span>Anfragen</span><b class="punkt" id="neu-zahl" hidden></b></button>
-      <button type="button" class="tile" data-tab="kalender" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#cal"/></svg><span>Kalender</span></button>
-      <button type="button" class="tile" data-tab="auftraege" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#auftrag"/></svg><span>Aufträge</span></button>
-      <button type="button" class="tile" data-tab="kunden" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#kartei"/></svg><span>Kundenkartei</span></button>
-      <button type="button" class="tile" data-tab="aktivitaet" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#pulse"/></svg><span>Aktivität</span></button>
-      <button type="button" class="tile" data-tab="konten" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#people"/></svg><span>Benutzer</span></button>
+      <div><p class="kicker">Organisation</p><h2 id="org-titel">Anfragen</h2><p class="org-unter" id="org-unter"></p><p id="who"></p></div>
+      <div class="org-actions"><button type="button" class="btn btn-gold kopf-btn" id="k-neu" hidden>+ Neuer Kunde</button><button type="button" class="btn btn-gold kopf-btn" id="t-neu" hidden>+ Neuer Termin</button><button type="button" class="chip" id="reload" aria-label="Aktualisieren" title="Aktualisieren"><svg class="i" aria-hidden="true"><use href="#sync"/></svg></button><button type="button" class="chip" id="logout">Abmelden</button></div>
     </div>
     <p class="form-hint" id="org-error" role="alert" hidden></p>
     <div id="tab-anfragen">
@@ -963,10 +1103,21 @@ button.row:hover{border-color:var(--gold)}
       </details>
     </div>
     <div id="tab-kalender" hidden>
-      <div class="cal-head"><button type="button" class="chip" id="m-prev" aria-label="Vorheriger Monat">‹</button><strong id="m-title"></strong><button type="button" class="chip" id="m-next" aria-label="Nächster Monat">›</button></div>
-      <div class="cal" id="calgrid"></div>
-      <h3 class="org-sub" id="agenda-title"></h3>
-      <div id="agenda" class="list"></div>
+      <div class="cal-leiste">
+        <div class="gruppe"><button type="button" class="chip" id="m-prev" aria-label="Zurück">‹</button><button type="button" class="chip" id="m-heute">Heute</button><button type="button" class="chip" id="m-next" aria-label="Weiter">›</button></div>
+        <strong id="m-title"></strong>
+        <div class="gruppe" id="cal-ansichten" role="group" aria-label="Ansicht"></div>
+      </div>
+      <div class="duo kal">
+        <div class="karte" id="cal-haupt"></div>
+        <aside class="spalte">
+          <section class="karte" id="cal-mini"></section>
+          <section class="karte"><h4>Heutige Termine</h4><div id="cal-heute" class="t-liste"></div></section>
+          <section class="karte"><h4>Nächste Termine</h4><div id="agenda" class="t-liste"></div></section>
+          <section class="karte" id="cal-ohne-karte" hidden><h4>Noch ohne Tag</h4><div id="cal-ohne" class="list"></div></section>
+          <p class="legende"><span class="auftrag">Auftrag</span><span class="eigen">Eigener Termin</span></p>
+        </aside>
+      </div>
     </div>
     <div id="tab-auftraege" hidden>
       <div class="k-bar"><input type="search" id="auf-suche" placeholder="Name oder Nummer suchen …" aria-label="Aufträge suchen"><button type="button" class="chip" id="n-auf" hidden>+ Neuer Auftrag</button></div>
@@ -982,15 +1133,31 @@ button.row:hover{border-color:var(--gold)}
       </details>
     </div>
     <div id="tab-kunden" hidden>
-      <div class="k-bar">
-        <input type="search" id="k-suche" placeholder="Suchen: Name, Firma, E-Mail …" aria-label="Kunden suchen">
-        <button type="button" class="chip" id="k-neu">+ Neuer Kunde</button>
+      <div class="duo kunden" id="k-ansicht">
+        <div class="karte k-listenkarte">
+          <input type="search" id="k-suche" placeholder="Kunden suchen …" aria-label="Kunden suchen">
+          <select id="k-filter" aria-label="Kunden filtern"></select>
+          <p class="leise" id="k-anzahl"></p>
+          <div id="kunden" class="k-liste"></div>
+        </div>
+        <div class="spalte" id="k-detail"></div>
       </div>
-      <div id="kunden" class="list"></div>
     </div>
     <div id="tab-aktivitaet" hidden>
-      <div class="chips-row small" id="who-filter"></div>
-      <div id="activity" class="list"></div>
+      <div class="stat-reihe" id="a-zahlen"></div>
+      <div class="a-leiste">
+        <input type="search" id="a-suche" placeholder="Aktivitäten suchen …" aria-label="Aktivitäten suchen">
+        <select id="a-zeit" aria-label="Zeitraum"><option value="1">Heute</option><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option><option value="alle">Letzte 12 Monate</option></select>
+        <select id="a-wer" aria-label="Benutzer"></select>
+      </div>
+      <div class="duo akt">
+        <div class="karte"><div id="a-tabelle"></div><button type="button" class="chip" id="a-mehr" hidden></button></div>
+        <aside class="spalte">
+          <section class="karte"><h4>Aktivitätsübersicht</h4><div id="a-chart"></div></section>
+          <section class="karte"><h4>Aktionen filtern</h4><div id="a-arten"></div></section>
+          <p class="leise">Das Protokoll wird automatisch geführt. Einträge kann niemand in der App ändern oder löschen.</p>
+        </aside>
+      </div>
     </div>
     <div id="tab-konten" hidden>
       <div id="admin-only">
@@ -999,17 +1166,25 @@ button.row:hover{border-color:var(--gold)}
         <h3 class="org-sub">Neues Konto anlegen</h3>
         <form id="user-form" class="stack narrow">
           <div class="field"><label for="uname">Benutzername</label><input id="uname" name="name" autocapitalize="none" autocomplete="off" required></div>
+          <div class="field"><label for="uanzeige">Vor- und Nachname (optional)</label><input id="uanzeige" name="anzeige" maxlength="60" autocomplete="off"></div>
           <div class="field"><label for="upw">Passwort (mind. 10 Zeichen)</label><input id="upw" name="passwort" type="password" autocomplete="new-password" minlength="10" required></div>
           <div class="field"><label for="urole">Rolle</label><select id="urole" name="rolle"></select><small class="hilfe" id="urole-info"></small></div>
           <button class="btn btn-gold">Konto anlegen</button>
         </form>
       </div>
+      <h3 class="org-sub">Mein Anzeigename</h3>
+      <form id="name-form" class="stack narrow">
+        <div class="field"><label for="aname">Vor- und Nachname</label><input id="aname" name="anzeige" maxlength="60" autocomplete="name"><small class="hilfe">Erscheint statt des Benutzernamens im Kopf und im Protokoll.</small></div>
+        <button class="btn">Name speichern</button>
+      </form>
       <h3 class="org-sub">Eigenes Passwort ändern</h3>
       <form id="pw-form" class="stack narrow">
         <div class="field"><label for="palt">Altes Passwort</label><input id="palt" name="alt" type="password" autocomplete="current-password" required></div>
         <div class="field"><label for="pneu">Neues Passwort</label><input id="pneu" name="neu" type="password" autocomplete="new-password" minlength="10" required></div>
         <button class="btn">Passwort ändern</button>
       </form>
+    </div>
+    </div>
     </div>
   </div>
 </section>
@@ -1106,24 +1281,43 @@ button.row:hover{border-color:var(--gold)}
   </form>
   <div class="d-foot"><button type="button" class="chip" id="n-close">Schließen</button></div>
 </dialog>
-<dialog class="legal" id="kunde" aria-labelledby="k-title">
+<dialog class="legal formdialog" id="kunde" aria-labelledby="k-title">
   <h2 id="k-title"></h2>
-  <dl id="k-info"></dl>
-  <div id="k-verlauf">
-    <h3>Anfragen dieses Kunden</h3>
-    <div id="k-anfragen" class="list"></div>
-  </div>
   <form id="k-form" class="stack" novalidate>
-    <div class="field"><label for="kfirma">Firmenname</label><input id="kfirma" name="firma" maxlength="120" autocomplete="off"></div>
-    <div class="field"><label for="kname">Name / Ansprechpartner</label><input id="kname" name="name" maxlength="120" autocomplete="off"></div>
+    <fieldset class="wahl"><legend>Kundenart</legend><label><input type="radio" name="art" value="privat" checked> Privatkunde</label><label><input type="radio" name="art" value="firma"> Firma</label></fieldset>
+    <div class="stack" id="k-nur-firma">
+      <div class="field"><label for="kfirma">Firmenname</label><input id="kfirma" name="firma" maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="kname">Ansprechpartner</label><input id="kname" name="name" maxlength="120" autocomplete="off"></div>
+    </div>
+    <div class="stack" id="k-nur-privat">
+      <div class="field"><label for="kvorname">Vorname</label><input id="kvorname" name="vorname" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label for="knachname">Nachname</label><input id="knachname" name="nachname" maxlength="80" autocomplete="off"></div>
+    </div>
+    <div class="field"><label for="kstatus">Kundenstatus</label><select id="kstatus" name="status"><option value="aktiv">Aktiv</option><option value="inaktiv">Inaktiv</option></select></div>
+    <div class="field"><label for="kstrasse">Straße und Hausnummer</label><input id="kstrasse" name="strasse" maxlength="120" autocomplete="off"><small class="hilfe" id="k-alt"></small></div>
+    <div class="plz-ort"><div class="field"><label for="kplz">PLZ</label><input id="kplz" name="plz" maxlength="12" autocomplete="off"></div><div class="field"><label for="kort">Ort</label><input id="kort" name="ort" maxlength="120" autocomplete="off"></div></div>
     <div class="field"><label for="kemail">E-Mail</label><input id="kemail" name="email" type="email" maxlength="160" autocapitalize="none" autocomplete="off"></div>
     <div class="field"><label for="ktel">Telefonnummer</label><input id="ktel" name="telefon" type="tel" maxlength="60" autocomplete="off"></div>
-    <div class="field"><label for="kadresse">Adresse</label><textarea id="kadresse" name="adresse" rows="2" maxlength="300"></textarea></div>
-    <div class="field"><label for="knotiz">Notiz</label><textarea id="knotiz" name="notiz" rows="3" maxlength="2000"></textarea></div>
+    <div class="field"><label for="knotiz">Notizen</label><textarea id="knotiz" name="notiz" rows="4" maxlength="4000"></textarea></div>
     <p class="form-hint" id="k-error" role="alert" hidden></p>
     <button class="btn btn-gold" id="k-send">Speichern</button>
   </form>
-  <div class="d-foot"><button type="button" class="chip" id="k-close">Schließen</button><button type="button" class="chip danger" id="k-delete">Kunde löschen</button></div>
+  <div class="d-foot"><button type="button" class="chip" id="k-close">Schließen</button></div>
+</dialog>
+<dialog class="legal formdialog" id="termin" aria-labelledby="t-title">
+  <h2 id="t-title"></h2>
+  <form id="t-form" class="stack" novalidate>
+    <div class="field"><label for="ttitel">Titel</label><input id="ttitel" name="titel" maxlength="120" autocomplete="off" placeholder="z. B. Firmenportrait"></div>
+    <div class="field"><label for="tkunde">Kunde</label><select id="tkunde" name="kunde"></select></div>
+    <div class="field"><label for="tdatum">Datum</label><input id="tdatum" name="datum" type="date"></div>
+    <div class="plz-ort gleich"><div class="field"><label for="tvon">Beginn</label><input id="tvon" name="von" type="time"></div><div class="field"><label for="tbis">Ende</label><input id="tbis" name="bis" type="time"></div></div>
+    <div class="field"><label for="tort">Veranstaltungsort</label><input id="tort" name="ort" maxlength="200" autocomplete="off"></div>
+    <div class="field"><label for="tnotiz">Notiz</label><textarea id="tnotiz" name="notiz" rows="3" maxlength="2000"></textarea></div>
+    <p class="form-hint" id="t-error" role="alert" hidden></p>
+    <button class="btn btn-gold" id="t-send">Speichern</button>
+  </form>
+  <button type="button" class="chip" id="t-kunde-zeigen" hidden>Kunde anzeigen</button>
+  <div class="d-foot"><button type="button" class="chip" id="t-close">Schließen</button><button type="button" class="chip danger" id="t-delete">Termin löschen</button></div>
 </dialog>
 <dialog class="legal result" id="result" aria-labelledby="result-title">
   <p class="draft" id="result-demo" hidden>Testansicht in der Vorschau: Es wurde nichts gesendet. So sieht die Meldung später aus.</p>
@@ -1185,7 +1379,7 @@ button.row:hover{border-color:var(--gold)}
   <p>Fotos und Videos, die ich im Auftrag erstelle, verarbeite ich zur Erfüllung des Auftrags (Art. 6 Abs. 1 Buchst. b DSGVO) oder, bei abgebildeten Personen, die nicht selbst Auftraggeber sind, auf Grundlage ihrer Einwilligung oder eines berechtigten Interesses. Auf dieser Website oder zu Werbezwecken zeige ich erkennbare Personen nur mit ihrer Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO, § 22 KunstUrhG), bei Kindern mit Einwilligung der Sorgeberechtigten, soweit nicht eine gesetzliche Ausnahme greift. Du kannst eine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen; eine E-Mail an info@knipskopf.de genügt.</p>
 
   <h3>7. Interner Bereich für das Team</h3>
-  <p>Für mich und berechtigte Mitarbeiter gibt es einen passwortgeschützten Bereich. Gespeichert werden Benutzername, Rolle, das Passwort ausschließlich als Prüfwert sowie, wer wann welche Änderung an Anfragen, Aufträgen und Kunden vorgenommen hat. Bei Anmeldeversuchen wird zum Schutz vor Missbrauch ein aus der IP-Adresse gebildeter Prüfwert kurzzeitig gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b und f DSGVO.</p>
+  <p>Für mich und berechtigte Mitarbeiter gibt es einen passwortgeschützten Bereich. Gespeichert werden Benutzername, Rolle, das Passwort ausschließlich als Prüfwert sowie, wer wann welche Änderung an Anfragen, Aufträgen, Terminen und Kunden vorgenommen hat. Für Teammitglieder kann zusätzlich ein Anzeigename hinterlegt werden. Änderungen werden außerdem automatisch in einem Aktivitätenprotokoll festgehalten (Zeitpunkt, Benutzer, Art der Aktion, Nummer des Datensatzes und Namen der geänderten Felder, nicht deren Inhalte). Nur Admin und Orga können es einsehen; Einträge werden nach 12 Monaten gelöscht. Bei Anmeldeversuchen wird zum Schutz vor Missbrauch ein aus der IP-Adresse gebildeter Prüfwert kurzzeitig gespeichert. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b und f DSGVO.</p>
 
   <h3>8. Empfänger und Dienstleister</h3>
   <p>Zugriff haben nur ich und von mir berechtigte Personen. Außerdem setze ich folgende Dienstleister ein:</p>
@@ -1483,13 +1677,13 @@ button.row:hover{border-color:var(--gold)}
     mitarbeiter: "Bearbeitet Anfragen und Termine, sieht die Kundenkartei.", leser: "Sieht alles Wichtige, kann aber nichts ändern." };
   const verwaltet = () => !!user && (user.rolle === "admin" || user.rolle === "orga");
   let kunde = null, ausAnfrage = "";
-  let person = "alle", filter = "alle", month = new Date(), day = "", current = null;
+  let filter = "alle", current = null;
   const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const nice = s => s ? s.split("-").reverse().join(".") : "";
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 
   // Beispieldaten, nur für die Testansicht
-  const demo = { user: null, nr: 3, anfragen: [], kunden: [], benutzer: [{ name: "beispiel-admin", rolle: "admin", haupt: true }, { name: "beispiel-orga", rolle: "orga" }, { name: "beispiel-mitarbeiter", rolle: "mitarbeiter" }, { name: "beispiel-leser", rolle: "leser" }] };
+  const demo = { user: null, nr: 3, anfragen: [], kunden: [], termine: [], protokoll: [], benutzer: [{ name: "beispiel-admin", rolle: "admin", haupt: true }, { name: "beispiel-orga", rolle: "orga" }, { name: "beispiel-mitarbeiter", rolle: "mitarbeiter" }, { name: "beispiel-leser", rolle: "leser" }] };
   const demoEntry = extra => Object.assign({ id: String(Math.random()), eingang: new Date().toISOString(), status: "offen", vorname: "Beispiel", name: "Anfrage", email: "test@example.com", telefon: "", kategorie: "Sonstiges", kontaktart: "E-Mail", rueckruf: "", nachricht: "", datum: "", von: "", bis: "", ort: "", notiz: "", status_von: "", status_am: "", verlauf: [] }, extra);
   function demoDone(wer, status) {
     const wann = new Date().toISOString();
@@ -1523,17 +1717,46 @@ button.row:hover{border-color:var(--gold)}
       demoEntry({ name: "Anfrage 3", kategorie: "Reel / Kurzfilm", ...demoDone("beispiel-admin", "angenommen"), datum: iso(soon), von: "14:00", bis: "16:00", ort: "Beispielort, München" })
     ];
     demo.anfragen[2].email = "firma@example.com";
-    demo.kunden = [{ id: "k1", firma: "Beispielfirma", name: "Beispiel Person", email: "firma@example.com", telefon: "0000 000000", adresse: "Beispielstraße 1, 00000 Beispielort", notiz: "Nur ein Beispiel.", angelegt_von: "beispiel-admin", angelegt_am: new Date().toISOString(), geaendert_von: "", geaendert_am: "" }];
+    // Beispieldaten aus der Vorgabe, nur in der Testansicht
+    const vorTagen = n => new Date(Date.now() - n * 86400000).toISOString();
+    const dk = (id, nr, extra) => Object.assign({ id, nr, art: "firma", firma: "", name: "", vorname: "", nachname: "", email: "", telefon: "", strasse: "", plz: "", ort: "", adresse: "", status: "aktiv", notiz: "", angelegt_von: "Tim Wiener", angelegt_am: vorTagen(20), geaendert_von: "", geaendert_am: "" }, extra);
+    demo.kunden = [dk("k1", "KD-0001", { firma: "Musterfirma GmbH", name: "Maria Muster", email: "firma@example.com", telefon: "0000 000000", strasse: "Musterstraße 1", plz: "80331", ort: "München", notiz: "Nur ein Beispiel." }),
+      dk("k2", "KD-0002", { firma: "Autohaus Meier", name: "Peter Beispiel", email: "autohaus@example.com", ort: "Gauting", status: "inaktiv", angelegt_von: "Julia Dämer" }),
+      dk("k3", "KD-0003", { art: "privat", name: "Erika Beispiel", vorname: "Erika", nachname: "Beispiel", email: "erika@example.com", angelegt_von: "Max Meier" })];
+    const mo = new Date(); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
+    const wochentag = n => { const d = new Date(mo); d.setDate(d.getDate() + n); return iso(d); };
+    demo.termine = [{ id: "t1", titel: "Firmenportrait", kunde: "k1", datum: wochentag(1), von: "10:00", bis: "12:30", ort: "München", notiz: "" },
+      { id: "t2", titel: "Eventbegleitung", kunde: "k2", datum: wochentag(4), von: "16:00", bis: "19:00", ort: "Gauting", notiz: "" }];
+    demo.protokoll = [["Tim Wiener", "erstellt", "kunde", "KD-0001", "k1", "Kunde angelegt", 0.02], ["Julia Dämer", "bearbeitet", "auftrag", "A-0001", demo.anfragen[2].id, "Geändert: Notiz", 0.2], ["Max Meier", "erstellt", "termin", "T-0001", "t1", "Termin angelegt", 1.1],
+      ["Tim Wiener", "anfrage", "anfrage", "AN-0002", demo.anfragen[1].id, "Geändert: Status auf „Zurückgemeldet“", 2.3], ["Julia Dämer", "abgeschlossen", "auftrag", "A-0002", "x", "Geändert: Status auf „Abgeschlossen“", 5.4], ["Max Meier", "geloescht", "termin", "T-0003", "x", "Termin gelöscht", 9.1]]
+      .map(([name, art, typ, ziel, zid, text, tage], i) => ({ nr: 6 - i, zeit: vorTagen(tage), uid: name, konto: name, name, art, typ, ziel, zid, text }));
+  }
+  function demoLog(art, typ, ziel, zid, text) {
+    const n = demo.user.anzeige || demo.user.name;
+    demo.protokoll.unshift({ nr: demo.protokoll.length + 1, zeit: new Date().toISOString(), uid: demo.user.name, konto: demo.user.name, name: n, art, typ, ziel, zid, text });
   }
   function demoKunde(body) {
     const { id, anfrage, ...felder } = body, wann = new Date().toISOString();
-    if (demo.kunden.some(k => k.id !== id && felder.email && k.email.toLowerCase() === felder.email.toLowerCase())) throw new Error("Diese E-Mail-Adresse steht schon in der Kartei.");
-    if (!felder.firma && !felder.name) throw new Error("Bitte einen Namen oder Firmennamen eintragen.");
     let k = demo.kunden.find(x => x.id === id);
-    if (k) Object.assign(k, felder, { geaendert_von: demo.user.name, geaendert_am: wann });
-    else demo.kunden.push(k = { id: "k" + Date.now(), ...felder, angelegt_von: demo.user.name, angelegt_am: wann, geaendert_von: "", geaendert_am: "" });
+    const neu = { ...(k || { art: "privat", status: "aktiv", notiz: "" }), ...felder };
+    if (neu.art === "privat") { neu.firma = ""; neu.name = [neu.vorname, neu.nachname].filter(Boolean).join(" "); if (!neu.nachname) throw new Error("Bitte mindestens den Nachnamen eintragen."); }
+    else { neu.vorname = neu.nachname = ""; if (!neu.firma) throw new Error("Bitte den Firmennamen eintragen."); }
+    if (neu.strasse || neu.plz || neu.ort) neu.adresse = "";
+    if (demo.kunden.some(x => x.id !== id && neu.email && (x.email || "").toLowerCase() === neu.email.toLowerCase())) throw new Error("Diese E-Mail-Adresse steht schon in der Kartei.");
+    if (k) { Object.assign(k, neu, { geaendert_von: demo.user.name, geaendert_am: wann }); demoLog("bearbeitet", "kunde", k.nr, k.id, "Kunde geändert"); }
+    else { demo.kunden.push(k = { ...neu, id: "k" + Date.now(), nr: "KD-" + String(demo.kunden.length + 1).padStart(4, "0"), angelegt_von: demo.user.name, angelegt_am: wann, geaendert_von: "", geaendert_am: "" }); demoLog("erstellt", "kunde", k.nr, k.id, "Kunde angelegt"); }
     const a = demo.anfragen.find(x => x.id === anfrage);
     if (a) { a.kunde = k.id; a.verlauf = [...a.verlauf, { wer: demo.user.name, wann, was: "In die Kundenkartei aufgenommen" }]; }
+    return { id: k.id };
+  }
+  function demoTermin(body) {
+    const alt = demo.termine.find(x => x.id === body.id), t = { ...alt, ...body };
+    if (!t.titel) throw new Error("Bitte einen Titel eintragen.");
+    if (!t.datum) throw new Error("Bitte ein gültiges Datum wählen.");
+    if (!t.von || !t.bis) throw new Error("Bitte Beginn und Ende eintragen.");
+    if (t.bis <= t.von) throw new Error("Das Ende muss nach dem Beginn liegen.");
+    if (alt) { const bewegt = ["datum", "von", "bis"].some(f => alt[f] !== t[f]); Object.assign(alt, t); demoLog(bewegt ? "geplant" : "bearbeitet", "termin", "Termin", alt.id, bewegt ? "Termin verschoben" : "Termin geändert"); }
+    else { t.id = "t" + Date.now(); demo.termine.push(t); demoLog("erstellt", "termin", "Termin", t.id, "Termin angelegt"); }
   }
   function demoAnfrage() {
     const f = new FormData(form), akte = f.get("kundenakte") === "ja", txt = s => form.elements[s].selectedOptions ? form.elements[s].selectedOptions[0].textContent : "";
@@ -1544,11 +1767,18 @@ button.row:hover{border-color:var(--gold)}
     if (action === "status") return { user: demo.user, csrf: "", einrichtung: false };
     if (action === "logout") demo.user = null;
     if (action === "benutzer-rolle") demo.benutzer = demo.benutzer.map(b => b.name === body.name ? { ...b, rolle: body.rolle } : b);
-    if (action === "daten") return { anfragen: demo.anfragen.map(a => ({ ...a })), kunden: demo.kunden.map(k => ({ ...k })), benutzer: ["admin", "orga"].includes(demo.user.rolle) ? demo.benutzer : [] };
+    if (action === "daten") return { anfragen: demo.anfragen.map(a => ({ ...a })), kunden: demo.kunden.map(k => ({ ...k })), termine: demo.termine.map(t => ({ ...t })), benutzer: ["admin", "orga"].includes(demo.user.rolle) ? demo.benutzer : [] };
     if (action === "gelesen") demo.anfragen.filter(a => a.id === body.id).forEach(a => a.gelesen = [...(a.gelesen || []), demo.user.name]);
-    if (action === "kunde-speichern") demoKunde(body);
-    if (action === "kunde-weg") demo.kunden = demo.kunden.filter(k => k.id !== body.id);
-    if (action === "speichern") demoSave(body);
+    if (action === "kunde-speichern") return demoKunde(body);
+    if (action === "kunde-weg") { const k = demo.kunden.find(x => x.id === body.id); demo.kunden = demo.kunden.filter(x => x !== k); demoLog("geloescht", "kunde", k.nr, k.id, "Kunde gelöscht"); }
+    if (action === "kunde-archiv") { const k = demo.kunden.find(x => x.id === body.id); k.archiviert = body.archiviert === "1"; demoLog("bearbeitet", "kunde", k.nr, k.id, k.archiviert ? "Kunde archiviert" : "Kunde aus dem Archiv geholt"); }
+    if (action === "termin-speichern") demoTermin(body);
+    if (action === "termin-weg") { demo.termine = demo.termine.filter(t => t.id !== body.id); demoLog("geloescht", "termin", "Termin", body.id, "Termin gelöscht"); }
+    if (action === "protokoll") return { eintraege: demo.protokoll.map(x => ({ ...x })) };
+    if (action === "speichern") {
+      const a = demo.anfragen.find(x => x.id === body.id), n = a.verlauf.length; demoSave(body);
+      if (a.verlauf.length > n) demoLog(a.status === "zurueckgemeldet" ? "anfrage" : a.status === "abgeschlossen" ? "abgeschlossen" : "bearbeitet", zugesagt(a) ? "auftrag" : "anfrage", "", a.id, a.verlauf[n].was);
+    }
     if (action === "auftrag-neu") {
       const { nachname, kategorie, kontaktart, ...rest } = body, wann = new Date().toISOString();
       demo.anfragen.push(demoEntry({ ...rest, name: nachname.trim(), manuell: true, status: "angenommen", auftrag: "angenommen", status_von: demo.user.name, status_am: wann,
@@ -1556,7 +1786,8 @@ button.row:hover{border-color:var(--gold)}
         verlauf: [{ wer: demo.user.name, wann, was: "Auftrag selbst angelegt" }] }));
     }
     if (action === "anfrage-weg") demo.anfragen = demo.anfragen.filter(a => a.id !== body.id);
-    if (action === "benutzer-neu") demo.benutzer.push({ name: body.name, rolle: body.rolle });
+    if (action === "benutzer-neu") demo.benutzer.push({ name: body.name, rolle: body.rolle, anzeige: body.anzeige });
+    if (action === "anzeigename") { demo.user.anzeige = body.anzeige.trim(); demo.benutzer = demo.benutzer.map(b => b.name === demo.user.name ? { ...b, anzeige: demo.user.anzeige } : b); }
     if (action === "benutzer-weg") demo.benutzer = demo.benutzer.filter(b => b.name !== body.name);
     return {};
   }
@@ -1586,8 +1817,12 @@ button.row:hover{border-color:var(--gold)}
       $("#n-form").reset();
       $("#anf-nein").open = false;
       $("#k-form").reset(); $("#k-suche").value = "";
-      ["#neu-zahl", "#d-speichern", "#d-notiz", "#list", "#anf-nein-liste", "#d-stand", "#d-termin", "#archiv-liste", "#auf-weg-liste", "#auftraege", "#auf-filter", "#agenda", "#users", "#calgrid", "#d-info", "#d-log", "#activity", "#who-filter", "#kunden", "#k-info", "#k-anfragen"].forEach(sel => $(sel).replaceChildren());
-      person = "alle"; filter = "alle"; aufFilter = "zu-tun";
+      $("#name-form").reset(); $("#user-form").reset();
+      ["#neu-zahl", "#neu-zahl-menue", "#d-speichern", "#d-notiz", "#list", "#anf-nein-liste", "#d-stand", "#d-termin", "#archiv-liste", "#auf-weg-liste", "#auftraege", "#auf-filter", "#agenda", "#users", "#cal-haupt", "#cal-mini", "#cal-heute", "#cal-ohne", "#d-info", "#d-log", "#a-tabelle", "#a-zahlen", "#a-arten", "#a-chart", "#a-wer", "#k-detail", "#kunden", "#tkunde"].forEach(sel => $(sel).replaceChildren());
+      filter = "alle"; aufFilter = "zu-tun";
+      kWahl = ""; kOffen = false; notizEntwurf = null; kalAnsicht = "woche"; kalTag = new Date(); artenAn.clear(); Object.keys(ARTEN_LOG).forEach(k => artenAn.add(k)); mehr = 50;
+      $("#k-filter").value = "alle"; $("#a-suche").value = ""; $("#a-zeit").value = "30"; $("#t-form").reset();
+      if ($("#termin").open) $("#termin").close();
       $("#auf-suche").value = ""; $("#archiv").open = false; $("#auf-weg").open = false;
       showTab("anfragen");
     }
@@ -1610,15 +1845,37 @@ button.row:hover{border-color:var(--gold)}
   }
   async function load() {
     $("#org-error").hidden = true;
-    try { data = await api("daten"); if (data.user && user) user = data.user; render(); } catch (e) { fail($("#org-error"), e); }
+    try {
+      const neu = await api("daten");
+      if (neu.user && user) user = neu.user;
+      neu.protokoll = verwaltet() ? (await api("protokoll")).eintraege : [];
+      data = neu; render();
+    } catch (e) { fail($("#org-error"), e); }
   }
   const stamp = s => new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  function showTab(name) {
-    document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tab === name));
-    ["anfragen", "kalender", "auftraege", "kunden", "aktivitaet", "konten"].forEach(n => $("#tab-" + n).hidden = n !== name);
+  const SEITEN = { anfragen: ["Anfragen", "Neue Anfragen • Rückmeldungen • Status"], kalender: ["Kalender", "Termine • Shootings • Projekte"],
+    auftraege: ["Aufträge", "Termine • Rechnungen • Archiv"], kunden: ["Kunden", "Kundenkartei • Kontakte • Anfragen"],
+    aktivitaet: ["Aktivitäten", "Benutzeraktionen • Änderungen • Verlauf"], konten: ["Benutzer", "Konten • Rollen • Passwort"] };
+  const menue = offen => { $(".org-side").classList.toggle("offen", offen); $("#org-menue").setAttribute("aria-expanded", offen); };
+  function seitenKopf(name) {
+    const [titelText, unter] = SEITEN[name], eigenes = name === "konten" && !verwaltet();
+    $("#org-titel").textContent = $("#org-menue-titel").textContent = eigenes ? "Mein Konto" : titelText;
+    $("#org-unter").textContent = eigenes ? "Name • Passwort" : unter;
   }
-  // Neu = offene Anfrage, die das angemeldete Konto noch nie geöffnet hat
-  const ungelesen = a => !!user && !a.manuell && a.status === "offen" && !(a.gelesen || []).includes(user.name);
+  let tab = "anfragen";
+  function kopfKnoepfe(name) {
+    $("#k-neu").hidden = name !== "kunden" || !verwaltet();
+    $("#t-neu").hidden = name !== "kalender" || !user || user.rolle === "leser";
+  }
+  function showTab(name) {
+    tab = name; seitenKopf(name); menue(false);
+    document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tab === name));
+    kopfKnoepfe(name);
+    ["anfragen", "kalender", "auftraege", "kunden", "aktivitaet", "konten"].forEach(n => $("#tab-" + n).hidden = n !== name);
+    if (name === "kalender" && user) renderKalender();   // erst sichtbar lässt sich zum richtigen Tag rollen
+  }
+  // Neu = offene Anfrage, die dieses Konto noch nie geöffnet hat. Sobald irgendwer den Status ändert, gilt sie für alle als gelesen.
+  const ungelesen = a => !!user && !a.manuell && a.status === "offen" && !a.status_von && !(a.gelesen || []).includes(user.name);
   function entryRow(a, sub) {
     const b = el("button", ungelesen(a) ? "row neu" : "row"); b.type = "button";
     if (ungelesen(a)) b.title = "Neue Anfrage";
@@ -1636,69 +1893,441 @@ button.row:hover{border-color:var(--gold)}
   const anfragenVon = k => data.anfragen.filter(a => kundeVon(a) === k).sort((a, b) => b.eingang.localeCompare(a.eingang));
   const titel = k => k.firma || k.name;
   const anzahl = (n, eins, viele) => n + " " + (n === 1 ? eins : viele);
-  function zahlen(k) {
-    const liste = anfragenVon(k), termine = liste.filter(zugesagt).length, anfragen = liste.filter(a => !a.manuell).length;
-    const box = el("span", "zahlen");
-    box.append(el("span", "badge", anzahl(anfragen, "Anfrage", "Anfragen")), el("span", "badge" + (termine ? " an" : ""), anzahl(termine, "Termin", "Termine")));
-    return box;
-  }
+  // ---------- Gemeinsame Bausteine der drei Ansichten ----------
+  const darfBearbeiten = () => !!user && user.rolle !== "leser";
+  const anzeigeName = n => (data.namen || {})[n] || n;
+  const symbol = id => { const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#" + id); s.append(u); return s; };
+  const knopf = (text, cls, run) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", run); return b; };
+  const meldeFehler = e => { fail($("#org-error"), e); $("#org-error").scrollIntoView({ block: "center" }); };
+
+  // ---------- Kundenkartei ----------
+  const KSTATUS = { aktiv: "Aktiv", inaktiv: "Inaktiv" };
+  const KFILTER = { alle: "Alle Kunden", aktiv: "Aktive", inaktiv: "Inaktive", firma: "Firmen", privat: "Privatkunden", archiv: "Archiv" };
+  const kStatus = k => KSTATUS[k.status] ? k.status : "aktiv";
+  const kArt = k => k.art || (k.firma ? "firma" : "privat");
+  let kWahl = "", kOffen = false, notizEntwurf = null;
+  Object.entries(KFILTER).forEach(([w, t]) => $("#k-filter").add(new Option(t, w)));
   function renderKunden() {
-    const q = $("#k-suche").value.trim().toLowerCase();
-    const liste = data.kunden.filter(k => !q || [k.firma, k.name, k.email, k.telefon, k.adresse].join(" ").toLowerCase().includes(q))
+    const q = $("#k-suche").value.trim().toLowerCase(), f = $("#k-filter").value;
+    const liste = data.kunden.filter(k => f === "archiv" ? k.archiviert : !k.archiviert && (f === "alle" || kStatus(k) === f || kArt(k) === f))
+      .filter(k => !q || [k.nr, k.firma, k.name, k.email, k.telefon, k.strasse, k.plz, k.ort, k.adresse].join(" ").toLowerCase().includes(q))
       .sort((a, b) => titel(a).localeCompare(titel(b), "de"));
-    $("#k-neu").hidden = !verwaltet();
+    $("#k-anzahl").textContent = anzahl(liste.length, "Kunde", "Kunden");
+    if (!liste.some(k => k.id === kWahl)) { kWahl = liste[0] ? liste[0].id : ""; kOffen = false; }
     $("#kunden").replaceChildren(...(liste.length ? liste.map(k => {
-      const b = el("button", "row"); b.type = "button";
-      const left = el("span");
-      left.append(el("strong", "", titel(k)), el("small", "", [k.firma ? k.name : "", k.email, k.telefon].filter(Boolean).join(" · ") || "Keine Kontaktdaten"));
-      b.append(left, zahlen(k));
-      b.addEventListener("click", () => openKunde(k));
+      const b = knopf(undefined, "k-zeile", () => { kWahl = k.id; kOffen = true; renderKunden(); if (matchMedia("(max-width:1099px)").matches) $("#k-ansicht").scrollIntoView(); });
+      b.setAttribute("aria-pressed", k.id === kWahl);
+      const ic = el("span", "k-icon"); ic.append(symbol(kArt(k) === "firma" ? "factory" : "people"));
+      const mitte = el("span", "k-text"); mitte.append(el("strong", "", titel(k)), el("small", "", k.nr || ""));
+      const punkt = el("span", "status-punkt " + (k.archiviert ? "archiv" : kStatus(k))); punkt.title = k.archiviert ? "Archiviert" : KSTATUS[kStatus(k)];
+      punkt.setAttribute("role", "img"); punkt.setAttribute("aria-label", punkt.title);
+      b.append(ic, mitte, punkt);
       return b;
-    }) : [el("p", "empty", q ? "Kein Kunde gefunden." : "Noch keine Kunden in der Kartei.")]));
+    }) : [el("p", "empty", q || f !== "alle" ? "Kein Kunde gefunden." : "Noch keine Kunden in der Kartei.")]));
+    $("#k-ansicht").classList.toggle("offen", kOffen);
+    kundeZeigen(data.kunden.find(k => k.id === kWahl));
   }
-  const kdialog = $("#kunde"), kform = $("#k-form"), KFELDER = ["firma", "name", "email", "telefon", "adresse", "notiz"];
+  const karte = (kopf, ...inhalt) => { const x = el("section", "karte"); if (kopf) x.append(el("h4", "", kopf)); x.append(...inhalt); return x; };
+  const paare = liste => { const dl = el("dl", "paare"); liste.forEach(([n, v, link]) => { const dd = el("dd"); if (v && link) { const a = el("a", "", v); a.href = link; dd.append(a); } else dd.textContent = v || "–"; dl.append(el("dt", "", n), dd); }); return dl; };
+  function kundeZeigen(k) {
+    const box = $("#k-detail");
+    if (!k) return box.replaceChildren(karte("", el("p", "empty", "Wähle links einen Kunden aus.")));
+    const darf = verwaltet(), firma = kArt(k) === "firma";
+    const zurueck = knopf("‹ Zur Liste", "chip k-zurueck", () => { kOffen = false; renderKunden(); });
+    const nr = el("div", "kdnr"); nr.append(el("small", "", "Kundennummer"), el("strong", "", k.nr || "–"));
+    const pille = el("span", "pille " + (k.archiviert ? "archiv" : kStatus(k)), k.archiviert ? "Archiviert" : KSTATUS[kStatus(k)]);
+    const aktionen = el("div", "k-aktionen");
+    if (darf) {
+      const liste = el("div", "k-menue"); liste.hidden = true; liste.id = "k-menue";
+      const punkte = knopf("⋮", "k-punkte", () => kMenue(liste.hidden));
+      punkte.setAttribute("aria-label", "Aktionen zum Kunden"); punkte.setAttribute("aria-expanded", "false"); punkte.setAttribute("aria-controls", "k-menue");
+      const weg = knopf("Löschen", "gefahr", () => twice(weg, async () => { try { await api("kunde-weg", { id: k.id }); kOffen = false; await load(); } catch (e) { meldeFehler(e); } }));
+      liste.append(knopf("Bearbeiten", "", () => { kMenue(false); openKunde(k); }),
+        knopf(k.archiviert ? "Wiederherstellen" : "Archivieren", "", async () => {
+          kMenue(false);
+          try { await api("kunde-archiv", { id: k.id, archiviert: k.archiviert ? "" : "1" }); await load(); say(VORSCHAU ? "Testansicht: nur vorübergehend." : k.archiviert ? "Wiederhergestellt." : "Archiviert."); } catch (e) { meldeFehler(e); }
+        }), weg);
+      aktionen.append(punkte, liste);
+    }
+    const oben = el("div", "k-oben"); oben.append(nr, pille, aktionen);
+    const kopf = karte("", oben, el("p", "kicker", firma ? "Firma" : "Privatkunde"), el("h3", "k-name", titel(k)));
+    if (firma) kopf.append(el("p", "", "Ansprechpartner: " + (k.name || "–")));
+    const wann = new Date(k.angelegt_am);
+    kopf.append(el("p", "leise", "Angelegt von " + anzeigeName(k.angelegt_von) + " am " + wann.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + " um " + wann.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
+    if (k.geaendert_von) kopf.append(el("p", "leise", "Zuletzt geändert von " + anzeigeName(k.geaendert_von) + " am " + stamp(k.geaendert_am)));
+
+    const anschrift = karte("Anschrift", paare([["Straße", k.strasse], ["PLZ", k.plz], ["Ort", k.ort]]));
+    if (k.adresse) anschrift.append(el("p", "alt-adresse", "Bisherige Adresse, bitte über „Bearbeiten“ in die Felder übertragen: " + k.adresse));
+    const kontakt = karte("Kontakt", paare([["E-Mail", k.email, "mailto:" + k.email], ["Telefon", k.telefon, "tel:" + (k.telefon || "").replace(/[^+\d]/g, "")]]));
+    const zwei = el("div", "zwei"); zwei.append(anschrift, kontakt);
+
+    // Statistik: alle verknüpften Anfragen (auch telefonisch angelegte Aufträge); abgebrochene zählen nicht als erteilt
+    const liste = anfragenVon(k), erteilt = liste.filter(a => zugesagt(a) && !abgebrochen(a)).length;
+    const quote = liste.length ? erteilt / liste.length * 100 : null;
+    const zahl = (n, t) => { const x = el("div", "kennzahl"); x.append(el("strong", "", String(n)), el("small", "", t)); return x; };
+    const ring = el("div", "ring"); ring.style.setProperty("--p", quote || 0);
+    ring.append(el("strong", "", quote === null ? "–" : quote.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %"));
+    const quoteBox = el("div", "kennzahl"); quoteBox.append(ring, el("small", "", "Auftragsquote"));
+    const reihe = el("div", "k-stat"); reihe.append(zahl(liste.length, "Anfragen gesamt"), zahl(erteilt, "Aufträge erteilt"), quoteBox);
+
+    const eintraege = liste.map(a => entryRow(a, a.kategorie + " · " + new Date(a.eingang).toLocaleDateString("de-DE") + (a.datum ? " · Termin " + nice(a.datum) : "")));
+    eintraege.push(...(data.termine || []).filter(t => t.kunde === k.id).sort((a, b) => b.datum.localeCompare(a.datum)).map(t => {
+      const b = knopf(undefined, "row", () => openTermin(t)), l = el("span");
+      l.append(el("strong", "", t.titel), el("small", "", nice(t.datum) + " · " + t.von + "–" + t.bis + " Uhr" + (t.ort ? " · " + t.ort : "")));
+      b.append(l, el("span", "badge t-blau", "Termin")); return b;
+    }));
+    const verlauf = el("div", "list"); verlauf.append(...(eintraege.length ? eintraege : [el("p", "empty", "Noch keine Anfrage und kein Termin.")]));
+
+    const feld = el("textarea", "k-notizfeld"); feld.rows = 7; feld.maxLength = 4000; feld.setAttribute("aria-label", "Notizen"); feld.readOnly = !darf;
+    feld.value = notizEntwurf && notizEntwurf.id === k.id ? notizEntwurf.text : k.notiz || "";
+    feld.placeholder = darf ? "Wünsche, Besonderheiten, Absprachen …" : "Keine Notiz.";
+    const speichern = knopf("Notiz speichern", "btn btn-gold", async () => {
+      try { await api("kunde-speichern", { id: k.id, notiz: feld.value.trim() }); notizEntwurf = null; await load(); say(VORSCHAU ? "Testansicht: nur vorübergehend gespeichert." : "Notiz gespeichert."); } catch (e) { meldeFehler(e); }
+    });
+    speichern.hidden = !(darf && feld.value !== (k.notiz || ""));
+    feld.addEventListener("input", () => { notizEntwurf = { id: k.id, text: feld.value }; speichern.hidden = feld.value === (k.notiz || ""); });
+
+    const statistik = karte("Kundenstatistik", reihe); statistik.classList.add("k-statkarte");
+    box.replaceChildren(zurueck, kopf, zwei, karte("Notizen", feld, speichern), karte("Anfragen und Termine", verlauf), statistik);
+  }
+  function kMenue(offen) {
+    const liste = $("#k-menue"), punkte = document.querySelector(".k-punkte");
+    if (!liste) return;
+    liste.hidden = !offen; punkte.setAttribute("aria-expanded", offen);
+  }
+  document.addEventListener("click", e => { if (!e.target.closest(".k-aktionen")) kMenue(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#k-menue") && !$("#k-menue").hidden) { kMenue(false); document.querySelector(".k-punkte").focus(); } });
+  const kdialog = $("#kunde"), kform = $("#k-form"), KFELDER = ["art", "firma", "name", "vorname", "nachname", "email", "telefon", "strasse", "plz", "ort", "status", "notiz"];
+  function kartFelder() {
+    const firma = kform.elements.art.value === "firma";
+    $("#k-nur-firma").hidden = !firma; $("#k-nur-privat").hidden = firma;
+  }
   // k = vorhandener Kunde, oder leer für einen neuen; vorlage = Anfrage, aus der er entsteht
   function openKunde(k, vorlage) {
+    if (!verwaltet()) return;
     kunde = k || null; ausAnfrage = vorlage ? vorlage.id : "";
-    const darf = verwaltet(), liste = k ? anfragenVon(k) : [];
-    $("#k-title").textContent = k ? titel(k) : "Neuer Kunde";
-    const termine = liste.filter(zugesagt).length;
-    const info = !k ? [] : [...(darf ? [] : [["Firmenname", k.firma], ["Name", k.name], ["E-Mail", k.email], ["Telefon", k.telefon], ["Adresse", k.adresse], ["Notiz", k.notiz]]),
-      ["Angefragt", liste.length + "×"], ["Termine vereinbart", termine + "×"],
-      ["Angelegt", k.angelegt_von + " am " + stamp(k.angelegt_am)], ["Geändert", k.geaendert_von ? k.geaendert_von + " am " + stamp(k.geaendert_am) : ""]];
-    $("#k-info").replaceChildren(...info.filter(x => x[1]).flatMap(([n, v]) => [el("dt", "", n), el("dd", "", v)]));
-    $("#k-verlauf").hidden = !k;
-    $("#k-anfragen").replaceChildren(...(liste.length ? liste.map(a => {
-      const r = entryRow(a, a.kategorie + " · " + new Date(a.eingang).toLocaleDateString("de-DE") + (a.datum ? " · Termin " + nice(a.datum) : ""));
-      r.addEventListener("click", () => kdialog.close(), { capture: true });
-      return r;
-    }) : [el("p", "empty", "Noch keine Anfrage.")]));
-    kform.hidden = !darf;
-    const start = k || (vorlage ? { name: (vorlage.vorname + " " + vorlage.name).trim(), email: vorlage.email, telefon: vorlage.telefon } : {});
-    KFELDER.forEach(n => kform.elements[n].value = start[n] || "");
+    $("#k-title").textContent = k ? titel(k) + " bearbeiten" : "Neuer Kunde";
+    const start = Object.assign({ art: "privat", status: "aktiv" }, k || (vorlage ? { name: (vorlage.vorname + " " + vorlage.name).trim(), vorname: vorlage.vorname, nachname: vorlage.name, email: vorlage.email, telefon: vorlage.telefon } : {}));
+    if (k) start.art = kArt(k);
+    if (k && start.art === "privat" && !k.nachname && k.name) { const t = k.name.split(/\s+/); start.nachname = t.pop(); start.vorname = t.join(" "); }
+    KFELDER.forEach(n => { if (n !== "art") kform.elements[n].value = start[n] || ""; });
+    kform.elements.art.value = start.art;
+    if (!KSTATUS[start.status]) kform.elements.status.value = "aktiv";   // frühere Werte zählen als aktiv
+    $("#k-alt").textContent = k && k.adresse ? "Bisherige Adresse: " + k.adresse : "";
+    kartFelder();
     $("#k-send").textContent = k ? "Änderungen speichern" : "In die Kartei aufnehmen";
-    $("#k-delete").hidden = !k || !darf;
     $("#k-error").hidden = true;
     kdialog.showModal(); kdialog.scrollTop = 0;
   }
+  kform.addEventListener("change", e => { if (e.target.name === "art") kartFelder(); });
   kform.addEventListener("submit", async e => {
     e.preventDefault();
     const body = { id: kunde ? kunde.id : "", anfrage: ausAnfrage };
     KFELDER.forEach(n => body[n] = kform.elements[n].value.trim());
     try {
-      await api("kunde-speichern", body);
+      const r = await api("kunde-speichern", body);
       kdialog.close();
+      if (r.id) { kWahl = r.id; if (!body.id) { $("#k-suche").value = ""; $("#k-filter").value = "alle"; kOffen = true; } }
+      notizEntwurf = null;
       await load();
-      say(VORSCHAU ? "Testansicht: nichts gespeichert." : "In der Kartei gespeichert.");
+      say(VORSCHAU ? "Testansicht: nur vorübergehend gespeichert." : "In der Kartei gespeichert.");
     } catch (err) { fail($("#k-error"), err); $("#k-error").scrollIntoView({ block: "center" }); }
   });
   $("#k-neu").addEventListener("click", () => openKunde());
   $("#k-suche").addEventListener("input", renderKunden);
+  $("#k-filter").addEventListener("change", renderKunden);
   $("#k-close").addEventListener("click", () => kdialog.close());
-  $("#k-delete").addEventListener("click", e => twice(e.currentTarget, async () => {
-    try { await api("kunde-weg", { id: kunde.id }); kdialog.close(); load(); } catch (err) { fail($("#k-error"), err); }
+  function zeigeKunde(id) {
+    const k = data.kunden.find(x => x.id === id); if (!k) return;
+    $("#k-suche").value = ""; $("#k-filter").value = k.archiviert ? "archiv" : "alle";
+    kWahl = id; kOffen = true; showTab("kunden"); renderKunden(); window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  // ---------- Kalender ----------
+  const ANSICHTEN = { woche: "Woche", tag: "Tag", monat: "Monat", liste: "Liste" };
+  const H0 = 8, H1 = 20, PX = 0.8;             // Raster 08:00–20:00, 0,8 Pixel je Minute
+  let kalAnsicht = "woche", kalTag = new Date();
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+  const montag = d => plus(d, -((d.getDay() + 6) % 7));
+  const kw = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7); };
+  const minuten = z => z ? Number(z.slice(0, 2)) * 60 + Number(z.slice(3, 5)) : null;
+  const uhr = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const zeitText = e => e.von ? e.von + (e.bis ? "–" + e.bis : "") + " Uhr" : "Uhrzeit offen";
+  function ereignisse() {
+    const aus = data.anfragen.filter(a => zugesagt(a) && !abgebrochen(a) && a.datum).map(a => {
+      const k = kundeVon(a);
+      return { typ: "auftrag", id: a.id, titel: a.kategorie, wer: k ? titel(k) : (a.vorname + " " + a.name).trim(), datum: a.datum, von: a.von, bis: a.bis, ort: a.ort, quelle: a };
+    });
+    const eigene = (data.termine || []).map(t => { const k = data.kunden.find(x => x.id === t.kunde); return { typ: "termin", id: t.id, titel: t.titel, wer: k ? titel(k) : "", datum: t.datum, von: t.von, bis: t.bis, ort: t.ort, quelle: t }; });
+    return [...aus, ...eigene].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+  }
+  const farbe = e => e.typ === "auftrag" ? "auftrag" : "eigen";
+  const oeffnen = e => e.typ === "auftrag" ? openDetail(e.quelle) : openTermin(e.quelle);
+  function block(e, cls) {
+    const b = knopf(undefined, "ev " + farbe(e) + " " + (cls || ""), x => { x.stopPropagation(); oeffnen(e); });
+    b.append(el("strong", "", e.titel), el("span", "", e.wer || "ohne Kunde"), el("span", "", zeitText(e)), el("span", "", e.ort || "Ort offen"));
+    b.title = [e.titel, e.wer, zeitText(e), e.ort].filter(Boolean).join(" · ");
+    if (darfBearbeiten() && cls === "im-raster") {
+      b.draggable = true;
+      b.addEventListener("dragstart", x => x.dataTransfer.setData("text/plain", e.typ + ":" + e.id));
+    }
+    return b;
+  }
+  // Verschieben: Dauer bleibt gleich
+  async function verschieben(e, datum, start) {
+    const dauer = e.von && e.bis ? Math.max(15, minuten(e.bis) - minuten(e.von)) : 60;
+    start = Math.min(Math.max(0, start), 24 * 60 - 1 - dauer);
+    const von = uhr(start), bis = uhr(start + dauer);
+    if (datum === e.datum && von === e.von) return;
+    try {
+      if (e.typ === "termin") await api("termin-speichern", { id: e.id, datum, von, bis });
+      else await api("speichern", { id: e.id, status: e.quelle.status, auftrag: auftragVon(e.quelle), datum, von, bis });
+      await load();
+      say((VORSCHAU ? "Testansicht: " : "") + "Verschoben auf " + nice(datum) + ", " + von + " Uhr.");
+    } catch (err) { meldeFehler(err); }
+  }
+  function raster(tage, alle) {
+    const heute = iso(new Date()), wrap = el("div", "raster-roll"), g = el("div", "raster" + (tage.length === 1 ? " ein-tag" : ""));
+    g.style.setProperty("--tage", tage.length);
+    g.append(el("div", "ecke", "KW " + kw(tage[0])));
+    tage.forEach(d => {
+      const h = knopf(undefined, "tag-kopf" + (iso(d) === heute ? " heute" : ""), () => { kalTag = d; kalAnsicht = "tag"; renderKalender(); });
+      h.append(el("small", "", d.toLocaleDateString("de-DE", { weekday: "short" })), el("strong", "", String(d.getDate())));
+      g.append(h);
+    });
+    const ohne = tage.map(d => alle.filter(e => e.datum === iso(d) && !e.von));
+    if (ohne.some(x => x.length)) {
+      g.append(el("div", "stunde", "offen"));
+      ohne.forEach(x => { const z = el("div", "ganz"); z.append(...x.map(e => block(e))); g.append(z); });
+    }
+    const spalte = el("div", "stunden");
+    for (let h = H0; h <= H1; h++) { const s = el("span", "", uhr(h * 60)); s.style.top = (h - H0) * 60 * PX + "px"; spalte.append(s); }
+    g.append(spalte);
+    tage.forEach(d => {
+      const key = iso(d), s = el("div", "tag-spalte" + (key === heute ? " heute" : ""));
+      s.dataset.datum = key;
+      // Überschneidungen nebeneinander setzen; Zeiten außerhalb des Rasters werden an den Rand gelegt
+      const items = alle.filter(e => e.datum === key && e.von).map(e => {
+        const a = minuten(e.von), b = e.bis && minuten(e.bis) > a ? minuten(e.bis) : a + 60;
+        const oben = Math.min(Math.max(a, H0 * 60), H1 * 60 - 45), unten = Math.max(Math.min(b, H1 * 60), oben + 45);
+        return { e, oben, unten };
+      }).sort((x, y) => x.oben - y.oben);
+      let gruppe = [], ende = 0;
+      const setzen = () => {
+        const bahnen = [];
+        gruppe.forEach(i => { let n = bahnen.findIndex(x => x <= i.oben); if (n < 0) n = bahnen.length; bahnen[n] = i.unten; i.bahn = n; });
+        gruppe.forEach(i => {
+          const b = block(i.e, "im-raster");
+          Object.assign(b.style, { top: (i.oben - H0 * 60) * PX + "px", height: (i.unten - i.oben) * PX - 2 + "px", left: "calc(" + (i.bahn / bahnen.length * 100) + "% + 2px)", width: "calc(" + (100 / bahnen.length) + "% - 4px)" });
+          s.append(b);
+        });
+        gruppe = [];
+      };
+      items.forEach(i => { if (gruppe.length && i.oben >= ende) setzen(); gruppe.push(i); ende = Math.max(gruppe.length === 1 ? 0 : ende, i.unten); });
+      if (gruppe.length) setzen();
+      if (darfBearbeiten()) {
+        const zeit = y => H0 * 60 + Math.round((y - s.getBoundingClientRect().top) / PX / 15) * 15;
+        s.addEventListener("dragover", x => x.preventDefault());
+        s.addEventListener("drop", x => {
+          x.preventDefault();
+          const [typ, id] = x.dataTransfer.getData("text/plain").split(":"), e = ereignisse().find(y => y.typ === typ && y.id === id);
+          if (e) verschieben(e, key, zeit(x.clientY));
+        });
+        // Doppelklick auf eine freie Stelle: neuer Termin zu dieser Zeit
+        s.addEventListener("dblclick", x => { if (x.target === s) { const m = Math.min(zeit(x.clientY), 22 * 60); openTermin(null, { datum: key, von: uhr(m), bis: uhr(m + 60) }); } });
+      }
+      g.append(s);
+    });
+    wrap.append(g);
+    return wrap;
+  }
+  function monatsRaster(alle) {
+    const y = kalTag.getFullYear(), m = kalTag.getMonth(), heute = iso(new Date()), g = el("div", "monat");
+    g.append(...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(d => el("b", "", d)));
+    const start = montag(new Date(y, m, 1, 12));
+    const wochen = Math.ceil(((new Date(y, m, 1).getDay() + 6) % 7 + new Date(y, m + 1, 0).getDate()) / 7);
+    for (let i = 0; i < wochen * 7; i++) {
+      const d = plus(start, i), key = iso(d), hier = alle.filter(e => e.datum === key);
+      const z = el("div", "zelle" + (d.getMonth() !== m ? " fremd" : "") + (key === heute ? " heute" : "") + (hier.length ? " belegt" : ""));
+      const n = knopf(String(d.getDate()), "tageszahl", () => { kalTag = d; kalAnsicht = "tag"; renderKalender(); });
+      n.setAttribute("aria-label", nice(key) + (hier.length ? ", " + anzahl(hier.length, "Termin", "Termine") : ""));
+      z.append(n, ...hier.slice(0, 3).map(e => { const c = knopf((e.von ? e.von + " " : "") + e.titel, "chip-ev " + farbe(e), () => oeffnen(e)); c.title = [e.titel, e.wer, zeitText(e), e.ort].filter(Boolean).join(" · "); return c; }));
+      if (hier.length > 3) z.append(el("small", "", "+" + (hier.length - 3) + " weitere"));
+      g.append(z);
+    }
+    return g;
+  }
+  function terminZeile(e, mitDatum) {
+    const b = knopf(undefined, "t-zeile " + farbe(e), () => oeffnen(e)), l = el("span");
+    l.append(el("strong", "", e.titel), el("small", "", [e.wer || "ohne Kunde", e.ort || "Ort offen"].join(" · ")), el("small", "zeit", (mitDatum ? nice(e.datum) + " · " : "") + zeitText(e)));
+    b.append(l); return b;
+  }
+  function renderKalender() {
+    const alle = ereignisse(), heute = iso(new Date()), d = kalTag;
+    const lang = x => x.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+    $("#cal-ansichten").replaceChildren(...Object.entries(ANSICHTEN).map(([w, t]) => { const b = knopf(t, "chip", () => { kalAnsicht = w; renderKalender(); }); b.setAttribute("aria-pressed", w === kalAnsicht); return b; }));
+    const haupt = $("#cal-haupt");
+    if (kalAnsicht === "woche") {
+      const tage = [0, 1, 2, 3, 4, 5, 6].map(i => plus(montag(d), i));
+      $("#m-title").textContent = tage[0].toLocaleDateString("de-DE", { day: "numeric", month: "short" }) + " – " + lang(tage[6]) + " · KW " + kw(tage[0]);
+      haupt.replaceChildren(raster(tage, alle));
+      // auf schmalen Bildschirmen den gewählten Tag ins Bild rücken
+      const roll = haupt.firstChild, kopf = roll.querySelectorAll(".tag-kopf")[(d.getDay() + 6) % 7];
+      requestAnimationFrame(() => { roll.scrollLeft = Math.max(0, kopf.offsetLeft - 52); });
+    } else if (kalAnsicht === "tag") {
+      $("#m-title").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      haupt.replaceChildren(raster([d], alle));
+    } else {
+      $("#m-title").textContent = d.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+      if (kalAnsicht === "monat") haupt.replaceChildren(monatsRaster(alle));
+      else {
+        const im = alle.filter(e => e.datum.startsWith(iso(d).slice(0, 7))), liste = el("div", "t-liste");
+        let letzter = "";
+        im.forEach(e => {
+          if (e.datum !== letzter) liste.append(el("h4", e.datum === heute ? "heute" : "", new Date(e.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })));
+          letzter = e.datum; liste.append(terminZeile(e));
+        });
+        haupt.replaceChildren(im.length ? liste : el("p", "empty", "Keine Termine in diesem Monat."));
+      }
+    }
+    // Rechte Spalte: kleine Monatsübersicht, heute, als Nächstes
+    const y = d.getFullYear(), m = d.getMonth(), mini = [el("h4", "", d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }))], g = el("div", "mini");
+    g.append(...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(x => el("b", "", x)));
+    for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) g.append(el("span"));
+    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
+      const tag = new Date(y, m, n, 12), key = iso(tag), c = knopf(String(n), (key === heute ? "heute " : "") + (alle.some(e => e.datum === key) ? "belegt" : ""), () => { kalTag = tag; renderKalender(); });
+      c.setAttribute("aria-pressed", key === iso(d)); c.setAttribute("aria-label", nice(key));
+      g.append(c);
+    }
+    $("#cal-mini").replaceChildren(...mini, g);
+    const fuellen = (ziel, liste, leer, mitDatum) => $(ziel).replaceChildren(...(liste.length ? liste.map(e => terminZeile(e, mitDatum)) : [el("p", "empty", leer)]));
+    fuellen("#cal-heute", alle.filter(e => e.datum === heute), "Heute keine Termine.");
+    fuellen("#agenda", alle.filter(e => e.datum > heute).slice(0, 5), "Keine kommenden Termine.", true);
+    const offen = data.anfragen.filter(a => a.status === "angenommen" && !abgebrochen(a) && !a.datum);
+    $("#cal-ohne-karte").hidden = !offen.length;
+    $("#cal-ohne").replaceChildren(...offen.map(a => entryRow(a, "Angenommen, aber noch ohne Tag")));
+  }
+  function blaettern(r) {
+    if (kalAnsicht === "woche") kalTag = plus(kalTag, 7 * r);
+    else if (kalAnsicht === "tag") kalTag = plus(kalTag, r);
+    else kalTag = new Date(kalTag.getFullYear(), kalTag.getMonth() + r, 1, 12);
+    renderKalender();
+  }
+  $("#m-prev").addEventListener("click", () => blaettern(-1));
+  $("#m-next").addEventListener("click", () => blaettern(1));
+  $("#m-heute").addEventListener("click", () => { kalTag = new Date(); renderKalender(); });
+  const tdialog = $("#termin"), tform = $("#t-form"), TFELDER = ["titel", "kunde", "datum", "von", "bis", "ort", "notiz"];
+  let terminAktuell = null;
+  function openTermin(t, vorgabe) {
+    const darf = darfBearbeiten();
+    if (!t && !darf) return;
+    terminAktuell = t || null;
+    $("#t-title").textContent = t ? (darf ? "Termin bearbeiten" : "Termin") : "Neuer Termin";
+    const auswahl = $("#tkunde");
+    auswahl.replaceChildren(new Option("– kein Kunde –", ""), ...data.kunden.filter(k => !k.archiviert || (t && t.kunde === k.id)).sort((a, b) => titel(a).localeCompare(titel(b), "de")).map(k => new Option(titel(k) + (k.nr ? " (" + k.nr + ")" : ""), k.id)));
+    const start = t || Object.assign({ datum: iso(kalTag), von: "10:00", bis: "11:00" }, vorgabe);
+    TFELDER.forEach(n => { tform.elements[n].value = start[n] || ""; tform.elements[n].disabled = !darf; });
+    $("#t-send").hidden = !darf; $("#t-send").textContent = t ? "Änderungen speichern" : "Termin anlegen";
+    $("#t-delete").hidden = !t || !darf;
+    $("#t-kunde-zeigen").hidden = !(t && data.kunden.some(k => k.id === t.kunde));
+    $("#t-error").hidden = true;
+    tdialog.showModal(); tdialog.scrollTop = 0;
+  }
+  tform.addEventListener("submit", async e => {
+    e.preventDefault();
+    const body = { id: terminAktuell ? terminAktuell.id : "" };
+    TFELDER.forEach(n => body[n] = tform.elements[n].value.trim());
+    try {
+      await api("termin-speichern", body);
+      tdialog.close(); kalTag = new Date(body.datum + "T12:00");
+      await load();
+      say(VORSCHAU ? "Testansicht: nur vorübergehend gespeichert." : "Termin gespeichert.");
+    } catch (err) { fail($("#t-error"), err); $("#t-error").scrollIntoView({ block: "center" }); }
+  });
+  $("#t-neu").addEventListener("click", () => openTermin(null));
+  $("#t-close").addEventListener("click", () => tdialog.close());
+  $("#t-kunde-zeigen").addEventListener("click", () => { tdialog.close(); zeigeKunde(terminAktuell.kunde); });
+  $("#t-delete").addEventListener("click", e => twice(e.currentTarget, async () => {
+    try { await api("termin-weg", { id: terminAktuell.id }); tdialog.close(); await load(); say(VORSCHAU ? "Testansicht: nur vorübergehend." : "Termin gelöscht."); } catch (err) { fail($("#t-error"), err); }
   }));
-  kdialog.addEventListener("click", e => { if (e.target === kdialog) kdialog.close(); });
+
+  // ---------- Aktivitätenprotokoll (nur lesen) ----------
+  const ARTEN_LOG = { erstellt: "Erstellt", bearbeitet: "Bearbeitet", geloescht: "Gelöscht", geplant: "Geplant", abgeschlossen: "Abgeschlossen", anfrage: "Anfrage beantwortet" };
+  const DINGE = { anfrage: "eine Anfrage", auftrag: "einen Auftrag", kunde: "einen Kunden", termin: "einen Termin", konto: "ein Konto" };
+  const satzZu = x => x.name + " hat " + (x.art === "erstellt" && x.typ === "kunde" ? "einen neuen Kunden angelegt"
+    : x.art === "anfrage" ? "eine Anfrage beantwortet" : x.art === "geplant" && x.typ === "auftrag" ? "einen Termin zu einem Auftrag geplant"
+    : (DINGE[x.typ] || "etwas") + " " + ({ erstellt: "erstellt", bearbeitet: "bearbeitet", geloescht: "gelöscht", geplant: "geplant", abgeschlossen: "abgeschlossen" })[x.art]) + ".";
+  const artenAn = new Set(Object.keys(ARTEN_LOG));
+  let mehr = 50;
+  const initialen = n => n.split(/[\s.\-_]+/).filter(Boolean).slice(0, 2).map(t => t[0].toUpperCase()).join("");
+  function zielAktion(x) {
+    if (x.typ === "kunde") return data.kunden.some(k => k.id === x.zid) ? () => zeigeKunde(x.zid) : null;
+    if (x.typ === "termin") { const t = (data.termine || []).find(y => y.id === x.zid); return t ? () => openTermin(t) : null; }
+    if (x.typ === "anfrage" || x.typ === "auftrag") { const a = data.anfragen.find(y => y.id === x.zid); return a ? () => openDetail(a) : null; }
+    return null;
+  }
+  function renderAktivitaet() {
+    if (!verwaltet()) return;
+    const log = data.protokoll || [], zeit = $("#a-zeit").value, q = $("#a-suche").value.trim().toLowerCase();
+    const werListe = [...new Map(log.map(x => [x.uid || x.konto, x.name])).entries()].sort((a, b) => a[1].localeCompare(b[1], "de"));
+    const vorher = $("#a-wer").value;
+    $("#a-wer").replaceChildren(new Option("Alle Benutzer", ""), ...werListe.map(([id, n]) => new Option(n, id)));
+    $("#a-wer").value = werListe.some(w => w[0] === vorher) ? vorher : "";
+    const wer = $("#a-wer").value;
+    const jetzt = new Date(), seit = zeit === "alle" ? "" : iso(plus(jetzt, 1 - Number(zeit)));
+    const tagVon = x => iso(new Date(x.zeit));
+    // Kennzahlen und Diagramm folgen Zeitraum, Benutzer und Suche; die Aktionsfilter wirken auf die Tabelle
+    const basis = log.filter(x => (!seit || tagVon(x) >= seit) && (!wer || (x.uid || x.konto) === wer)
+      && (!q || [x.name, x.konto, ARTEN_LOG[x.art], x.text, x.ziel, satzZu(x)].join(" ").toLowerCase().includes(q)));
+    const n = (...arten) => basis.filter(x => arten.includes(x.art)).length;
+    $("#a-zahlen").replaceChildren(...[["pulse", "Aktivitäten gesamt", basis.length], ["people", "Aktive Benutzer", new Set(basis.map(x => x.uid || x.konto)).size],
+      ["auftrag", "Erstellungen", n("erstellt")], ["sync", "Änderungen", n("bearbeitet", "geplant", "abgeschlossen", "anfrage")], ["ordner", "Löschungen", n("geloescht")]].map(([ic, t, v]) => {
+        const x = el("div", "stat"); x.append(symbol(ic), el("strong", "", v.toLocaleString("de-DE")), el("small", "", t)); return x;
+      }));
+    const gezeigt = basis.filter(x => artenAn.has(x.art));
+    const kopf = el("div", "a-zeile a-kopf"); kopf.append(...["Zeitpunkt", "Benutzer", "Aktion", "Details"].map(t => el("span", "", t)));
+    const zeilen = gezeigt.slice(0, mehr).map(x => {
+      const z = el("div", "a-zeile"), t = new Date(x.zeit);
+      const wann = el("span", "a-zeit"); wann.append(el("strong", "", t.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })), el("small", "", t.toLocaleTimeString("de-DE") + " Uhr"));
+      const person = el("span", "a-wer"); person.append(el("i", "", initialen(x.name)), el("span", "", x.name));
+      const art = el("span"); art.append(el("span", "tag-art " + x.art, ARTEN_LOG[x.art] || x.art));
+      const text = el("span", "a-text"); text.append(el("span", "", satzZu(x)), el("small", "", x.text));
+      if (x.ziel) { const lauf = zielAktion(x); text.append(lauf ? knopf(x.ziel + " öffnen", "a-ziel", lauf) : el("small", "a-ziel", x.ziel)); }
+      z.append(wann, person, art, text);
+      return z;
+    });
+    $("#a-tabelle").replaceChildren(...(zeilen.length ? [kopf, ...zeilen] : [el("p", "empty", log.length ? "Keine Einträge zu diesen Filtern." : "Noch keine Aktivität.")]));
+    $("#a-mehr").hidden = gezeigt.length <= mehr;
+    $("#a-mehr").textContent = "Mehr anzeigen (" + (gezeigt.length - mehr) + ")";
+    $("#a-arten").replaceChildren(...Object.entries(ARTEN_LOG).map(([k, t]) => {
+      const l = el("label", "a-art"), h = el("input"); h.type = "checkbox"; h.checked = artenAn.has(k);
+      h.addEventListener("change", () => { h.checked ? artenAn.add(k) : artenAn.delete(k); mehr = 50; renderAktivitaet(); });
+      l.append(h, el("span", "tag-art " + k, t), el("b", "", String(n(k))));
+      return l;
+    }));
+    diagramm(basis, zeit);
+  }
+  // Aktivitäten je Tag (bei langen Zeiträumen je Woche)
+  function diagramm(eintraege, zeit) {
+    const tage = zeit === "alle" ? 364 : Math.max(7, Number(zeit)), schritt = tage > 100 ? 7 : 1, anz = Math.ceil(tage / schritt);
+    const heute = plus(new Date(), 0), werte = [];
+    for (let i = anz - 1; i >= 0; i--) {
+      const bis = plus(heute, -i * schritt), von = iso(plus(bis, 1 - schritt)), b = iso(bis);
+      werte.push({ tag: b, n: eintraege.filter(x => { const t = iso(new Date(x.zeit)); return t >= von && t <= b; }).length });
+    }
+    const NS = "http://www.w3.org/2000/svg", max = Math.max(1, ...werte.map(w => w.n)), W = 280, H = 110;
+    const s = (tag, attr) => { const x = document.createElementNS(NS, tag); Object.entries(attr).forEach(([k, v]) => x.setAttribute(k, v)); return x; };
+    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Aktivitäten " + (schritt > 1 ? "je Woche" : "je Tag") + ", Höchstwert " + max });
+    const px = i => 6 + i * (W - 12) / Math.max(1, werte.length - 1), py = v => H - 8 - v / max * (H - 20);
+    const linie = werte.map((w, i) => px(i).toFixed(1) + "," + py(w.n).toFixed(1)).join(" ");
+    svg.append(s("line", { x1: 0, x2: W, y1: H - 8, y2: H - 8, class: "achse" }), s("polygon", { points: px(0) + "," + (H - 8) + " " + linie + " " + px(werte.length - 1) + "," + (H - 8), class: "flaeche" }), s("polyline", { points: linie, class: "linie" }));
+    werte.forEach((w, i) => { const c = s("circle", { cx: px(i), cy: py(w.n), r: 3.500, class: "messpunkt" }), t = s("title", {}); t.textContent = (schritt > 1 ? "Woche bis " : "") + nice(w.tag) + ": " + w.n; c.append(t); svg.append(c); });
+    const unten = el("div", "a-achse"); unten.append(el("span", "", nice(werte[0].tag)), el("span", "", "max. " + max + (schritt > 1 ? " je Woche" : " je Tag")), el("span", "", nice(werte[werte.length - 1].tag)));
+    $("#a-chart").replaceChildren(svg, unten);
+  }
+  ["#a-zeit", "#a-wer"].forEach(sel => $(sel).addEventListener("change", () => { mehr = 50; renderAktivitaet(); }));
+  $("#a-suche").addEventListener("input", () => { mehr = 50; renderAktivitaet(); });
+  $("#a-mehr").addEventListener("click", () => { mehr += 50; renderAktivitaet(); });
 
   // Aufträge: offene oben, abgeschlossene im Archiv darunter
   function auftragZeile(a) {
@@ -1764,9 +2393,11 @@ button.row:hover{border-color:var(--gold)}
 
   function render() {
     const admin = user.rolle === "admin", darf = verwaltet();
-    $("#who").textContent = "Angemeldet als " + user.name + " (" + (ROLLEN[user.rolle] || user.rolle) + ")";
+    $("#who").textContent = "Angemeldet als " + (user.anzeige || user.name) + " (" + (ROLLEN[user.rolle] || user.rolle) + ")";
+    if (document.activeElement !== $("#aname")) $("#aname").value = user.anzeige || "";
     $("#admin-only").hidden = !darf;
     document.querySelector('[data-tab="konten"] span').textContent = darf ? "Benutzer" : "Mein Konto";
+    seitenKopf(tab); kopfKnoepfe(tab);
     // Rollenauswahl: nur Admins dürfen Admins anlegen
     const auswahl = $("#urole"), vorher = auswahl.value;
     auswahl.replaceChildren(...Object.entries(ROLLEN).filter(([k]) => admin || k !== "admin").reverse().map(([k, v]) => new Option(v, k)));
@@ -1778,56 +2409,20 @@ button.row:hover{border-color:var(--gold)}
     const neue = data.anfragen.filter(ungelesen).length, punkt = $("#neu-zahl");
     punkt.hidden = !neue; punkt.textContent = neue > 99 ? "99+" : neue;
     punkt.setAttribute("aria-label", anzahl(neue, "neue Anfrage", "neue Anfragen"));
+    const klein = $("#neu-zahl-menue"); klein.hidden = punkt.hidden; klein.textContent = punkt.textContent;
+    klein.setAttribute("aria-label", punkt.getAttribute("aria-label"));
 
-    const booked = data.anfragen.filter(a => zugesagt(a) && !abgebrochen(a) && a.datum).sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
-    const y = month.getFullYear(), m = month.getMonth();
-    $("#m-title").textContent = month.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-    const cells = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(d => el("b", "", d));
-    for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) cells.push(el("span"));
-    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
-      const key = iso(new Date(y, m, n)), hits = booked.filter(a => a.datum === key);
-      const c = el("button", (hits.length ? "busy " : "") + (key === iso(new Date()) ? "today" : ""), String(n));
-      c.type = "button"; c.setAttribute("aria-pressed", key === day);
-      c.setAttribute("aria-label", nice(key) + (hits.length ? ", " + hits.length + " Termin(e)" : ""));
-      if (hits.length) c.append(el("small", "", hits.length > 1 ? hits.length + "×" : hits[0].von || "Termin"));
-      c.addEventListener("click", () => { day = day === key ? "" : key; render(); });
-      cells.push(c);
-    }
-    $("#calgrid").replaceChildren(...cells);
-    const when = a => nice(a.datum) + (a.von ? " · " + a.von + (a.bis ? "–" + a.bis : "") + " Uhr" : " · Uhrzeit offen") + " · " + (a.ort || "Standort offen");
-    const agenda = booked.filter(a => day ? a.datum === day : a.status === "angenommen" && a.datum >= iso(new Date()));
-    $("#agenda-title").textContent = day ? "Termine am " + nice(day) : "Kommende Termine";
-    const items = agenda.map(a => entryRow(a, when(a)));
-    const undated = data.anfragen.filter(a => a.status === "angenommen" && !abgebrochen(a) && !a.datum);
-    if (!day) items.push(...undated.map(a => entryRow(a, "Angenommen, aber noch ohne Tag")));
-    $("#agenda").replaceChildren(...(items.length ? items : [el("p", "empty", "Keine Termine.")]));
+    renderKalender();
 
     renderAuftraege();
 
-    // Aktivität: nur für Admin und Orga
+    // Aktivitäten: nur für Admin und Orga
     document.querySelector('[data-tab="aktivitaet"]').hidden = !darf;
-    const log = darf ? data.anfragen.flatMap(a => (a.verlauf || []).map(v => ({ ...v, a }))).sort((x, y) => y.wann.localeCompare(x.wann)) : [];
-    const people = [...new Set(log.map(v => v.wer))].sort();
-    if (!people.includes(person)) person = "alle";
-    $("#who-filter").replaceChildren(...(log.length ? ["alle", ...people] : []).map(n => {
-      const b = el("button", "chip", n === "alle" ? "Alle" : n);
-      b.type = "button"; b.setAttribute("aria-pressed", n === person);
-      b.addEventListener("click", () => { person = n; render(); });
-      return b;
-    }));
-    const done = log.filter(v => person === "alle" || v.wer === person).slice(0, 300);
-    $("#activity").replaceChildren(...(done.length ? done.map(v => {
-      const b = el("button", "row"); b.type = "button";
-      const left = el("span");
-      left.append(el("strong", "", v.wer), el("small", "by", v.was), el("small", "", v.a.vorname + " " + v.a.name + " · " + stamp(v.wann)));
-      b.append(left);
-      b.addEventListener("click", () => openDetail(v.a));
-      return b;
-    }) : [el("p", "empty", "Noch keine Aktivität.")]));
+    renderAktivitaet();
 
     $("#users").replaceChildren(...data.benutzer.map(u => {
       const r = el("div", "row"), left = el("span");
-      left.append(el("strong", "", u.name), el("small", "", u.haupt ? "Hauptadmin · kann nicht gelöscht werden" : ROLLEN[u.rolle] || u.rolle));
+      left.append(el("strong", "", u.anzeige ? u.anzeige + " (" + u.name + ")" : u.name), el("small", "", u.haupt ? "Hauptadmin · kann nicht gelöscht werden" : ROLLEN[u.rolle] || u.rolle));
       r.append(left);
       // Löschen dürfen nur Admins; andere Admins nur der Hauptadmin
       const haupt = data.benutzer.some(x => x.haupt && x.name === user.name);
@@ -1864,7 +2459,7 @@ button.row:hover{border-color:var(--gold)}
   }
   $("#urole").addEventListener("change", e => $("#urole-info").textContent = INFO[e.target.value]);
   $("#d-kunde").addEventListener("click", () => {
-    schliessen(() => { const a = current, k = kundeVon(a); if (k) openKunde(k); else openKunde(null, a); });
+    schliessen(() => { const a = current, k = kundeVon(a); if (k) { if (detail.open) detail.close(); zeigeKunde(k.id); } else openKunde(null, a); });
   });
   const detail = $("#detail"), dform = $("#d-form");
   // Ansicht: Was noch nie eingetragen wurde (Termin, Auftragsnummer, Notiz) und der Abschluss mit Zahlung
@@ -1981,7 +2576,7 @@ button.row:hover{border-color:var(--gold)}
         neueFelder().forEach(([n, x]) => body[n] = x.i.value.trim());
         if (abschlussOffen()) body.zahlung = zahlung.value;
         await api("speichern", body);
-        if (body.datum) month = new Date(body.datum + "T12:00");
+        if (body.datum) kalTag = new Date(body.datum + "T12:00");
         await nachSpeichern();
         return true;
       } catch (err) { ok.disabled = false; leiste.hidden = false; fail(fehler, err); return false; }
@@ -2089,7 +2684,7 @@ button.row:hover{border-color:var(--gold)}
     if (!$("#f-zahlung").hidden) body.zahlung = dform.elements.zahlung.value;
     try {
       await api("speichern", body);
-      if (body.status === "angenommen" && body.datum) month = new Date(body.datum + "T12:00");
+      if (body.status === "angenommen" && body.datum) kalTag = new Date(body.datum + "T12:00");
       await nachSpeichern();
       return true;
     } catch (err) { fail($("#d-error"), err); return false; }
@@ -2130,7 +2725,7 @@ button.row:hover{border-color:var(--gold)}
       if (!body.kategorie) throw new Error("Bitte eine Kategorie wählen.");
       await api("auftrag-neu", body);
       neu.close();
-      if (body.datum) month = new Date(body.datum + "T12:00");
+      if (body.datum) kalTag = new Date(body.datum + "T12:00");
       aufFilter = "zu-tun"; $("#auf-suche").value = "";
       await load();
       say(VORSCHAU ? "Testansicht: nur vorübergehend angelegt." : "Auftrag angelegt.");
@@ -2138,8 +2733,9 @@ button.row:hover{border-color:var(--gold)}
     finally { knopf.disabled = false; }
   });
   document.querySelectorAll("#tabs [data-tab]").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
-  $("#m-prev").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); day = ""; render(); });
-  $("#m-next").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); day = ""; render(); });
+  $("#org-menue").addEventListener("click", () => menue(!$(".org-side").classList.contains("offen")));
+  $(".org-side").addEventListener("keydown", e => { if (e.key === "Escape") { menue(false); $("#org-menue").focus(); } });
+  showTab("anfragen");
   // Die Pfeile drehen sich, solange geladen wird, mindestens aber eine volle Umdrehung
   $("#reload").addEventListener("click", async e => {
     const knopf = e.currentTarget;
@@ -2165,12 +2761,12 @@ button.row:hover{border-color:var(--gold)}
     demo.user = { name: "beispiel-" + b.dataset.demo, rolle: b.dataset.demo };
     setUser(demo.user); openView("organisation");
   }));
-  [["#user-form", "benutzer-neu", "Konto angelegt."], ["#pw-form", "passwort", "Passwort geändert."]].forEach(([sel, action, ok]) =>
+  [["#user-form", "benutzer-neu", "Konto angelegt."], ["#name-form", "anzeigename", "Name gespeichert."], ["#pw-form", "passwort", "Passwort geändert."]].forEach(([sel, action, ok]) =>
     $(sel).addEventListener("submit", async e => {
       e.preventDefault();
       const f = e.currentTarget;
       $("#org-error").hidden = true;
-      try { await api(action, Object.fromEntries(new FormData(f))); f.reset(); say(VORSCHAU ? "Testansicht: nichts gespeichert." : ok); load(); }
+      try { await api(action, Object.fromEntries(new FormData(f))); if (action !== "anzeigename") f.reset(); say(VORSCHAU ? "Testansicht: nichts gespeichert." : ok); load(); }
       catch (err) { fail($("#org-error"), err); $("#org-error").scrollIntoView({ block: "center" }); }
     }));
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", e => {

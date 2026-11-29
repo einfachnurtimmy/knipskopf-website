@@ -44,6 +44,66 @@ function gleich(a, b) {                      // Vergleich ohne verräterische La
   return x === 0;
 }
 
+// ---------- Aktivitätenprotokoll ----------
+const PROTOKOLL_MONATE = 12;
+const KENNUNGEN = 'INSERT OR IGNORE INTO kennung (name, uid) SELECT name, lower(hex(randomblob(6))) FROM benutzer';
+const NOCH_NICHT = "NOT EXISTS (SELECT 1 FROM einstellungen WHERE name = 'protokoll_import')";
+const ALS_AUFTRAG = "(json_extract(daten, '$.manuell') = 1 OR json_extract(daten, '$.status') IN ('angenommen', 'abgeschlossen'))";
+const nummerieren = (tabelle, art, feld, wo) => `INSERT OR IGNORE INTO nummern (id, art, n) SELECT id, '${art}', ROW_NUMBER() OVER (ORDER BY json_extract(daten, '$.${feld}'), id) FROM ${tabelle} WHERE ${wo} AND ${NOCH_NICHT}`;
+const hat = (muster, wort) => `CASE WHEN instr(was, '${muster}') > 0 THEN ', ${wort}' ELSE '' END`;
+// Einmalig: Nummern für vorhandene Datensätze und bisherige Verläufe ins Protokoll (nur Feldnamen, keine Inhalte)
+const UEBERNAHME = [
+  nummerieren('anfragen', 'AN', 'eingang', "json_extract(daten, '$.manuell') IS NOT 1"),
+  nummerieren('anfragen', 'A', 'eingang', ALS_AUFTRAG),
+  nummerieren('kunden', 'KD', 'angelegt_am', '1'),
+  `INSERT INTO protokoll (zeit, uid, konto, name, art, typ, ziel, zid, text)
+   SELECT wann, COALESCE(k.uid, ''), wer, COALESCE(NULLIF(k.anzeige, ''), wer),
+     CASE WHEN instr(was, '→ Zurückgemeldet') > 0 THEN 'anfrage'
+          WHEN instr(was, '→ Abgeschlossen') > 0 AND instr(was, 'Status: ') > 0 THEN 'abgeschlossen'
+          WHEN was IN ('Auftrag selbst angelegt', 'In die Kundenkartei aufgenommen') THEN 'erstellt'
+          WHEN instr(was, 'Termin: ') > 0 THEN 'geplant' ELSE 'bearbeitet' END,
+     CASE WHEN ist_auftrag THEN 'auftrag' ELSE 'anfrage' END,
+     COALESCE((SELECT printf('%s-%04d', art, n) FROM nummern WHERE id = v.zid AND art = CASE WHEN ist_auftrag THEN 'A' ELSE 'AN' END), ''), v.zid,
+     'Aus dem früheren Verlauf: ' || CASE WHEN was IN ('Auftrag selbst angelegt', 'In die Kundenkartei aufgenommen') THEN was
+       ELSE COALESCE(NULLIF(substr(${hat('Status: ', 'Status')} || ${hat('Termin: ', 'Termin')} || ${hat('Auftrag: ', 'Auftragsstatus')} || ${hat('Auftragsnummer: ', 'Auftragsnummer')}
+         || ${hat('Rechnungsnummer: ', 'Rechnungsnummer')} || ${hat('Rechnungsdatum: ', 'Rechnungsdatum')} || ${hat('Zahlung: ', 'Zahlung')} || ${hat('Notiz geändert', 'Notiz')}, 3), ''), 'Änderung') END
+   FROM (SELECT a.id AS zid, json_extract(j.value, '$.wann') AS wann, json_extract(j.value, '$.wer') AS wer, json_extract(j.value, '$.was') AS was,
+           ${ALS_AUFTRAG.replaceAll('daten', 'a.daten')} AS ist_auftrag
+         FROM anfragen a, json_each(a.daten, '$.verlauf') j WHERE ${NOCH_NICHT}) v
+   LEFT JOIN kennung k ON k.name = v.wer
+   WHERE wann IS NOT NULL AND wer IS NOT NULL AND was IS NOT NULL ORDER BY wann`,
+  "INSERT OR IGNORE INTO einstellungen (name, wert) VALUES ('protokoll_import', '1')",
+];
+const grenze = () => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() - PROTOKOLL_MONATE); return d.toISOString(); };
+const altesWeg = db => db.prepare('DELETE FROM protokoll WHERE zeit < ?').bind(grenze()).run();
+// Feste Nummer eines Datensatzes; wird beim ersten Mal vergeben (in EINEM Befehl, damit keine doppelt entsteht)
+async function nummer(db, art, id) {
+  await db.prepare('INSERT OR IGNORE INTO nummern (id, art, n) SELECT ?, ?, COALESCE(MAX(n), 0) + 1 FROM nummern WHERE art = ?').bind(id, art, art).run();
+  const z = await db.prepare('SELECT n FROM nummern WHERE id = ? AND art = ?').bind(id, art).first();
+  return art + '-' + String(z.n).padStart(4, '0');
+}
+const KUERZEL = { anfrage: 'AN', auftrag: 'A', kunde: 'KD', termin: 'T' };
+// Datensätze ohne Nummer bekommen eine, in der Reihenfolge ihres Anlegens (ein Befehl je Art)
+const nachnummerieren = (db, tabelle, art, feld, wo = '1') => db.prepare(`INSERT OR IGNORE INTO nummern (id, art, n)
+  SELECT id, '${art}', (SELECT COALESCE(MAX(n), 0) FROM nummern WHERE art = '${art}') + ROW_NUMBER() OVER (ORDER BY json_extract(daten, '$.${feld}'), id)
+  FROM ${tabelle} WHERE ${wo} AND id NOT IN (SELECT id FROM nummern WHERE art = '${art}')`).run();
+const mitNummern = async (db, tabelle, art) => (await db.prepare(`SELECT t.daten, n.n FROM ${tabelle} t LEFT JOIN nummern n ON n.id = t.id AND n.art = '${art}'`).all()).results
+  .map(z => ({ ...JSON.parse(z.daten), nr: z.n ? art + '-' + String(z.n).padStart(4, '0') : '' }));
+const KUNDENSTATUS = ['aktiv', 'inaktiv'];
+const KUNDENFELDER = { art: ['Kundenart', 10], firma: ['Firma', 120], name: ['Ansprechpartner', 120], vorname: ['Vorname', 80], nachname: ['Nachname', 80], email: ['E-Mail', 160], telefon: ['Telefon', 60],
+  strasse: ['Straße', 120], plz: ['PLZ', 12], ort: ['Ort', 120], adresse: ['alte Adresse', 300], status: ['Status', 20], notiz: ['Notiz', 4000] };
+// art: erstellt | bearbeitet | geloescht | geplant | abgeschlossen | anfrage (= Anfrage beantwortet)
+async function protokolliere(db, wer, art, typ, zid, text, ziel) {
+  try {
+    const k = await db.prepare('SELECT uid, anzeige FROM kennung WHERE name = ?').bind(wer).first();
+    await db.prepare('INSERT INTO protokoll (zeit, uid, konto, name, art, typ, ziel, zid, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(new Date().toISOString(), k?.uid || '', wer, k?.anzeige || wer, art, typ, ziel ?? await nummer(db, KUERZEL[typ], zid), zid, text).run();
+    await altesWeg(db);
+  } catch (e) { console.log('Protokoll fehlgeschlagen', e.message); }   // die Änderung selbst ist schon gespeichert
+}
+const anzeigeVon = async (db, name) => (await db.prepare('SELECT anzeige FROM kennung WHERE name = ?').bind(name).first())?.anzeige || '';
+const sauber = text => text.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 60);
+
 // ---------- Datenbank (Tabellen entstehen von selbst) ----------
 const bereit = new WeakSet();               // je Datenbank nur einmal anlegen
 async function datenbank(env) {
@@ -59,6 +119,15 @@ async function datenbank(env) {
       'CREATE TABLE IF NOT EXISTS kunden (id TEXT PRIMARY KEY, email TEXT UNIQUE, daten TEXT NOT NULL)',
       // Hauptadmin = das zuerst angelegte Admin-Konto; wird einmal festgehalten und nie überschrieben
       "INSERT OR IGNORE INTO einstellungen (name, wert) SELECT 'hauptadmin', name FROM benutzer WHERE rolle = 'admin' ORDER BY rowid LIMIT 1",
+      // Feste Benutzer-ID und Anzeigename je Konto
+      "CREATE TABLE IF NOT EXISTS kennung (name TEXT PRIMARY KEY, uid TEXT NOT NULL, anzeige TEXT NOT NULL DEFAULT '')",
+      KENNUNGEN,
+      // Vorgangsnummern (AN-, A-, KD-); Zeilen bleiben beim Löschen stehen, damit keine Nummer doppelt vergeben wird
+      'CREATE TABLE IF NOT EXISTS nummern (id TEXT NOT NULL, art TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (id, art), UNIQUE (art, n))',
+      // Aktivitätenprotokoll: wird nur ergänzt. Es gibt bewusst keine Aktion zum Ändern oder Löschen.
+      'CREATE TABLE IF NOT EXISTS protokoll (nr INTEGER PRIMARY KEY AUTOINCREMENT, zeit TEXT NOT NULL, uid TEXT NOT NULL, konto TEXT NOT NULL, name TEXT NOT NULL, art TEXT NOT NULL, typ TEXT NOT NULL, ziel TEXT NOT NULL, zid TEXT NOT NULL, text TEXT NOT NULL)',
+      ...UEBERNAHME,
+      'CREATE TABLE IF NOT EXISTS termine (id TEXT PRIMARY KEY, daten TEXT NOT NULL)',
     ].map(s => env.DB.prepare(s)));
     bereit.add(env.DB);
   }
@@ -263,7 +332,7 @@ async function neueSitzung(db, name, rolle, sicher) {
     db.prepare('DELETE FROM sitzungen WHERE bis <= ?').bind(jetztSek()),
     db.prepare('INSERT INTO sitzungen (id, name, csrf, bis) VALUES (?, ?, ?, ?)').bind(await sha(token), name, csrf, jetztSek() + SITZUNG_STUNDEN * 3600),
   ]);
-  return json({ ok: true, user: { name, rolle }, csrf }, 200,
+  return json({ ok: true, user: { name, rolle, anzeige: await anzeigeVon(db, name) }, csrf }, 200,
     { 'Set-Cookie': keks(token, sicher) });
 }
 function pruefeKonto(name, pw) {
@@ -284,14 +353,14 @@ async function api(request, env) {
     if (herkunft && herkunft !== url.origin) throw new Fehler('Ungültige Anfrage.', 403);
     const roh = await koerper(request, 20000);
     try { ein = JSON.parse(new TextDecoder().decode(roh)) || {}; } catch (e) { ein = {}; }
-  } else if (aktion !== 'status' && aktion !== 'daten') throw new Fehler('Ungültige Anfrage.', 405);
+  } else if (!['status', 'daten', 'protokoll'].includes(aktion)) throw new Fehler('Ungültige Anfrage.', 405);
   const wert = (n, max = 200) => ['string', 'number'].includes(typeof ein[n]) ? String(ein[n]).trim().slice(0, max) : '';
 
   const db = await datenbank(env);
   const ich = await sitzung(db, request);
   const ohneKonten = async () => !(await db.prepare('SELECT 1 AS x FROM benutzer LIMIT 1').first());
 
-  if (aktion === 'status') return json({ ok: true, user: ich ? { name: ich.name, rolle: ich.rolle } : null, csrf: ich ? ich.csrf : '', einrichtung: await ohneKonten() });
+  if (aktion === 'status') return json({ ok: true, user: ich ? { name: ich.name, rolle: ich.rolle, anzeige: await anzeigeVon(db, ich.name) } : null, csrf: ich ? ich.csrf : '', einrichtung: await ohneKonten() });
 
   if (aktion === 'einrichten' || aktion === 'login') {
     const von = await anschluss(db, request);
@@ -318,6 +387,8 @@ async function api(request, env) {
         .bind(name, await passwortHash(pw, salz), salz, 'admin').run();
       if (!r.meta.changes) throw new Fehler('Es gibt bereits ein Konto.', 403);
       await db.prepare("INSERT OR REPLACE INTO einstellungen (name, wert) VALUES ('hauptadmin', ?)").bind(name).run();
+      await db.prepare(KENNUNGEN).run();
+      await protokolliere(db, name, 'erstellt', 'konto', name, 'Erstes Admin-Konto angelegt', name);
       await erfolg();
       return neueSitzung(db, name, 'admin', !lokal);
     }
@@ -339,13 +410,23 @@ async function api(request, env) {
   }
   if (aktion === 'daten') {
     const anfragen = (await db.prepare('SELECT daten FROM anfragen').all()).results.map(z => JSON.parse(z.daten));
-    const kunden = (await db.prepare('SELECT daten FROM kunden').all()).results.map(z => JSON.parse(z.daten));
+    await nachnummerieren(db, 'kunden', 'KD', 'angelegt_am');
+    const kunden = await mitNummern(db, 'kunden', 'KD');
+    const termine = (await db.prepare('SELECT daten FROM termine').all()).results.map(z => JSON.parse(z.daten));
     let benutzer = [];
     if (VERWALTEN.includes(ich.rolle)) {
       const haupt = (await db.prepare("SELECT wert FROM einstellungen WHERE name = 'hauptadmin'").first())?.wert;
-      benutzer = (await db.prepare('SELECT name, rolle FROM benutzer ORDER BY name').all()).results.map(b => ({ ...b, haupt: b.name === haupt }));
+      benutzer = (await db.prepare('SELECT b.name, b.rolle, k.anzeige FROM benutzer b LEFT JOIN kennung k ON k.name = b.name ORDER BY b.name').all()).results.map(b => ({ ...b, anzeige: b.anzeige || '', haupt: b.name === haupt }));
     }
-    return json({ ok: true, user: { name: ich.name, rolle: ich.rolle }, anfragen, kunden, benutzer });
+    await altesWeg(db);
+    const namen = Object.fromEntries((await db.prepare("SELECT name, anzeige FROM kennung WHERE anzeige <> ''").all()).results.map(z => [z.name, z.anzeige]));
+    return json({ ok: true, user: { name: ich.name, rolle: ich.rolle, anzeige: await anzeigeVon(db, ich.name) }, anfragen, kunden, termine, benutzer, namen });
+  }
+  if (aktion === 'protokoll') {                // nur lesen, nur Admin und Orga
+    darf(VERWALTEN);
+    await altesWeg(db);
+    const eintraege = (await db.prepare('SELECT nr, zeit, uid, konto, name, art, typ, ziel, zid, text FROM protokoll ORDER BY zeit DESC, nr DESC LIMIT 2000').all()).results;
+    return json({ ok: true, eintraege });
   }
   if (!post) throw new Fehler('Ungültige Anfrage.', 405);
 
@@ -406,9 +487,31 @@ async function api(request, env) {
       if (anders('status')) { satz.status_von = ich.name; satz.status_am = jetzt; }
       const r = await db.prepare('UPDATE anfragen SET daten = ?, version = version + 1 WHERE id = ? AND version = ?')
         .bind(JSON.stringify(satz), id, zeile.version).run();
-      if (r.meta.changes) return json({ ok: true });
+      if (r.meta.changes) {
+        const termin = ['datum', 'von', 'bis', 'ort'].some(anders);
+        const wirdAuftrag = !vorher && !!neu.auftrag;
+        const art = anders('status') && neu.status === 'zurueckgemeldet' ? 'anfrage'
+          : anders('status') && neu.status === 'abgeschlossen' ? 'abgeschlossen'
+          : wirdAuftrag ? 'erstellt'
+          : termin && neu.datum ? 'geplant'
+          : termin && alt.datum && !neu.datum ? 'geloescht' : 'bearbeitet';
+        const felder = [anders('status') && `Status auf „${STATUS[neu.status]}“`, termin && 'Termin', vorher !== neu.auftrag && neu.auftrag && `Auftragsstatus auf „${AUFTRAG[neu.auftrag]}“`,
+          anders('auftragsnr') && 'Auftragsnummer', anders('rechnungsnr') && 'Rechnungsnummer', anders('rechnungsdatum') && 'Rechnungsdatum',
+          anders('zahlung') && 'Zahlung', anders('notiz') && 'Notiz'].filter(Boolean).join(', ');
+        const typ = neu.auftrag ? 'auftrag' : 'anfrage';
+        const herkunft = wirdAuftrag && !alt.manuell ? ` (aus ${await nummer(db, 'AN', id)})` : '';
+        await protokolliere(db, ich.name, art, typ, id, 'Geändert: ' + felder + herkunft);
+        return json({ ok: true });
+      }
     }
     throw new Fehler('Gleichzeitige Änderung. Bitte aktualisiere und versuche es noch einmal.', 409);
+  }
+  if (aktion === 'anzeigename') {
+    const anzeige = sauber(wert('anzeige', 80));
+    if (anzeige === await anzeigeVon(db, ich.name)) return json({ ok: true });
+    await db.prepare('UPDATE kennung SET anzeige = ? WHERE name = ?').bind(anzeige, ich.name).run();
+    await protokolliere(db, ich.name, 'bearbeitet', 'konto', ich.name, 'Eigenen Anzeigenamen geändert', ich.name);
+    return json({ ok: true });
   }
   if (aktion === 'passwort') {
     const alt = wert('alt'), neu = wert('neu');
@@ -422,6 +525,40 @@ async function api(request, env) {
       db.prepare('UPDATE benutzer SET hash = ?, salz = ? WHERE name = ?').bind(await passwortHash(neu, salz), salz, ich.name),
       db.prepare('DELETE FROM sitzungen WHERE name = ? AND id <> ?').bind(ich.name, ich.id),
     ]);
+    await protokolliere(db, ich.name, 'bearbeitet', 'konto', ich.name, 'Eigenes Passwort geändert', ich.name);
+    return json({ ok: true });
+  }
+
+  // ---- Eigene Termine (neben den Terminen aus Aufträgen) ----
+  if (aktion === 'termin-speichern') {
+    darf(BEARBEITEN);
+    const id = wert('id', 40);
+    const zeile = id ? await db.prepare('SELECT daten FROM termine WHERE id = ?').bind(id).first() : null;
+    if (id && !zeile) throw new Fehler('Termin nicht gefunden.', 404);
+    const alt = zeile ? JSON.parse(zeile.daten) : {};
+    const FELDER = { titel: ['Titel', 120], kunde: ['Kunde', 40], datum: ['Datum', 10], von: ['Beginn', 5], bis: ['Ende', 5], ort: ['Ort', 200], notiz: ['Notiz', 2000] };
+    const t = {};
+    for (const [f, [, max]] of Object.entries(FELDER)) t[f] = Object.hasOwn(ein, f) ? wert(f, max) : (alt[f] || '');
+    if (!t.titel) throw new Fehler('Bitte einen Titel eintragen.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.datum)) throw new Fehler('Bitte ein gültiges Datum wählen.');
+    for (const z of [t.von, t.bis]) if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(z)) throw new Fehler('Bitte Beginn und Ende eintragen.');
+    if (t.bis <= t.von) throw new Fehler('Das Ende muss nach dem Beginn liegen.');
+    if (t.kunde && t.kunde !== alt.kunde && !await db.prepare('SELECT 1 AS x FROM kunden WHERE id = ?').bind(t.kunde).first()) throw new Fehler('Kunde nicht gefunden.', 404);
+    const geaendert = Object.keys(FELDER).filter(f => (alt[f] || '') !== t[f]);
+    if (id && !geaendert.length) return json({ ok: true, id });
+    const jetzt = new Date().toISOString();
+    const satz = id ? { ...alt, ...t, geaendert_von: ich.name, geaendert_am: jetzt } : { id: zufall(8), ...t, angelegt_von: ich.name, angelegt_am: jetzt };
+    await db.prepare('INSERT OR REPLACE INTO termine (id, daten) VALUES (?, ?)').bind(satz.id, JSON.stringify(satz)).run();
+    const verschoben = id && geaendert.some(f => ['datum', 'von', 'bis'].includes(f));
+    await protokolliere(db, ich.name, !id ? 'erstellt' : verschoben ? 'geplant' : 'bearbeitet', 'termin', satz.id,
+      !id ? 'Termin angelegt' : (verschoben ? 'Termin verschoben: ' : 'Geändert: ') + geaendert.map(f => FELDER[f][0]).join(', '));
+    return json({ ok: true, id: satz.id });
+  }
+  if (aktion === 'termin-weg') {
+    darf(BEARBEITEN);
+    const id = wert('id', 40);
+    const r = await db.prepare('DELETE FROM termine WHERE id = ?').bind(id).run();
+    if (r.meta.changes) await protokolliere(db, ich.name, 'geloescht', 'termin', id, 'Termin gelöscht');
     return json({ ok: true });
   }
 
@@ -437,6 +574,9 @@ async function api(request, env) {
     const r = await db.prepare('INSERT OR IGNORE INTO benutzer (name, hash, salz, rolle) VALUES (?, ?, ?, ?)')
       .bind(name, await passwortHash(pw, salz), salz, rolle).run();
     if (!r.meta.changes) throw new Fehler('Diesen Benutzernamen gibt es schon.');
+    // neue ID, auch wenn es den Benutzernamen früher schon einmal gab
+    await db.prepare("INSERT OR REPLACE INTO kennung (name, uid, anzeige) VALUES (?, ?, ?)").bind(name, zufall(6), sauber(wert('anzeige', 80))).run();
+    await protokolliere(db, ich.name, 'erstellt', 'konto', name, 'Konto angelegt, Rolle ' + rolle, name);
     return json({ ok: true });
   }
   if (aktion === 'benutzer-rolle') {
@@ -449,6 +589,7 @@ async function api(request, env) {
     const r = await db.prepare(`UPDATE benutzer SET rolle = ? WHERE name = ? AND name <> ${haupt} AND name <> ? AND (rolle <> 'admin' OR ? = ${haupt}) AND EXISTS (SELECT 1 FROM benutzer WHERE name = ? AND rolle = 'admin')`)
       .bind(rolle, name, ich.name, ich.name, ich.name).run();
     if (!r.meta.changes) throw new Fehler('Die Rolle dieses Kontos darfst du nicht ändern.', 403);
+    await protokolliere(db, ich.name, 'bearbeitet', 'konto', name, 'Rolle geändert auf ' + rolle, name);
     return json({ ok: true });
   }
   if (aktion === 'benutzer-weg') {
@@ -463,10 +604,18 @@ async function api(request, env) {
       db.prepare('DELETE FROM sitzungen WHERE name NOT IN (SELECT name FROM benutzer)'),
     ]);
     if (!weg.meta.changes) throw new Fehler('Dieses Konto darfst du nicht löschen.', 403);
+    await db.prepare('DELETE FROM kennung WHERE name = ?').bind(name).run();
+    await protokolliere(db, ich.name, 'geloescht', 'konto', name, 'Konto gelöscht', name);
     return json({ ok: true });
   }
   if (aktion === 'anfrage-weg') {
-    await db.prepare('DELETE FROM anfragen WHERE id = ?').bind(wert('id', 40)).run();
+    const id = wert('id', 40);
+    const zeile = await db.prepare('SELECT daten FROM anfragen WHERE id = ?').bind(id).first();
+    const r = await db.prepare('DELETE FROM anfragen WHERE id = ?').bind(id).run();
+    if (zeile && r.meta.changes) {
+      const typ = auftragVon(JSON.parse(zeile.daten)) ? 'auftrag' : 'anfrage';
+      await protokolliere(db, ich.name, 'geloescht', typ, id, typ === 'auftrag' ? 'Auftrag gelöscht' : 'Anfrage gelöscht');
+    }
     return json({ ok: true });
   }
 
@@ -488,29 +637,49 @@ async function api(request, env) {
     const satz = { id, eingang: jetzt, manuell: true, status: 'angenommen', auftrag: 'angenommen', ...a, kategorie: KATEGORIEN[kat], kontaktart: WEGE[art],
       rueckruf: '', nachricht: '', status_von: ich.name, status_am: jetzt, verlauf: [{ wer: ich.name, wann: jetzt, was: 'Auftrag selbst angelegt' }] };
     await db.prepare('INSERT INTO anfragen (id, daten) VALUES (?, ?)').bind(id, JSON.stringify(satz)).run();
+    await protokolliere(db, ich.name, 'erstellt', 'auftrag', id, 'Auftrag selbst angelegt' + (a.datum ? ' mit Termin' : ''));
     return json({ ok: true, id });
   }
 
   // ---- Kundenkartei ----
   if (aktion === 'kunde-speichern') {
     const id = wert('id', 40), anfrage = wert('anfrage', 40);
-    const k = { firma: wert('firma', 120), name: wert('name', 120), email: wert('email', 160), telefon: wert('telefon', 60), adresse: wert('adresse', 300), notiz: wert('notiz', 2000) };
-    if (!k.firma && !k.name) throw new Fehler('Bitte einen Namen oder Firmennamen eintragen.');
+    const zeile = id ? await db.prepare('SELECT daten FROM kunden WHERE id = ?').bind(id).first() : null;
+    if (id && !zeile) throw new Fehler('Kunde nicht gefunden.', 404);
+    const vorher = zeile ? JSON.parse(zeile.daten) : {};
+    const k = {};                                // nicht mitgeschickte Felder bleiben, wie sie sind
+    for (const [f, [, max]] of Object.entries(KUNDENFELDER)) k[f] = Object.hasOwn(ein, f) ? wert(f, max) : (vorher[f] || '');
+    if (k.art !== 'firma' && k.art !== 'privat') k.art = k.firma ? 'firma' : 'privat';
+    if (!KUNDENSTATUS.includes(k.status)) k.status = 'aktiv';
+    if (k.art === 'privat') {
+      if (!k.vorname && !k.nachname && k.name) { const teile = k.name.split(/\s+/); k.nachname = teile.pop(); k.vorname = teile.join(' '); }
+      k.firma = '';
+      k.name = [k.vorname, k.nachname].filter(Boolean).join(' ');
+      if (!k.nachname) throw new Fehler('Bitte mindestens den Nachnamen eintragen.');
+    } else {
+      k.vorname = k.nachname = '';
+      if (!k.firma) throw new Fehler('Bitte den Firmennamen eintragen.');
+    }
+    if (k.strasse || k.plz || k.ort) k.adresse = '';       // alte freie Adresse ist damit übertragen
     if (k.email && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(k.email)) throw new Fehler('Die E-Mail-Adresse ist ungültig.');
     const mailKlein = k.email.toLowerCase() || null, jetzt = new Date().toISOString();
     let satz;
     try {
       if (id) {
-        const alt = await db.prepare('SELECT daten FROM kunden WHERE id = ?').bind(id).first();
-        if (!alt) throw new Fehler('Kunde nicht gefunden.', 404);
-        satz = { ...JSON.parse(alt.daten), ...k, geaendert_von: ich.name, geaendert_am: jetzt };
-        await db.prepare('UPDATE kunden SET email = ?, daten = ? WHERE id = ?').bind(mailKlein, JSON.stringify(satz), id).run();
+        satz = { ...vorher, ...k, geaendert_von: ich.name, geaendert_am: jetzt };
+        const felder = Object.keys(KUNDENFELDER).filter(f => (vorher[f] || '') !== k[f] && !(f === 'art' && !vorher.art) && !(f === 'status' && !vorher.status)).map(f => KUNDENFELDER[f][0]);
+        if (felder.length) {
+          await db.prepare('UPDATE kunden SET email = ?, daten = ? WHERE id = ?').bind(mailKlein, JSON.stringify(satz), id).run();
+          await protokolliere(db, ich.name, 'bearbeitet', 'kunde', id, 'Kunde geändert: ' + felder.join(', '));
+        }
       } else {
         satz = { id: zufall(8), ...k, angelegt_von: ich.name, angelegt_am: jetzt, geaendert_von: '', geaendert_am: '' };
         await db.prepare('INSERT INTO kunden (id, email, daten) VALUES (?, ?, ?)').bind(satz.id, mailKlein, JSON.stringify(satz)).run();
+        await nummer(db, 'KD', satz.id);
+        await protokolliere(db, ich.name, 'erstellt', 'kunde', satz.id, 'Kunde angelegt');
       }
     } catch (e) {
-      if (/UNIQUE/i.test(e.message)) throw new Fehler('Diese E-Mail-Adresse steht schon in der Kartei.', 409);
+      if (/UNIQUE constraint failed: kunden/i.test(e.message)) throw new Fehler('Diese E-Mail-Adresse steht schon in der Kartei.', 409);
       throw e;
     }
     // Aus einer Anfrage angelegt: Anfrage mit dem Kunden verknüpfen und im Verlauf festhalten
@@ -525,8 +694,21 @@ async function api(request, env) {
     }
     return json({ ok: true, id: satz.id });
   }
+  if (aktion === 'kunde-archiv') {
+    const id = wert('id', 40), an = wert('archiviert', 1) === '1';
+    const zeile = await db.prepare('SELECT daten FROM kunden WHERE id = ?').bind(id).first();
+    if (!zeile) throw new Fehler('Kunde nicht gefunden.', 404);
+    const satz = JSON.parse(zeile.daten);
+    if (!!satz.archiviert !== an) {
+      await db.prepare('UPDATE kunden SET daten = ? WHERE id = ?').bind(JSON.stringify({ ...satz, archiviert: an, geaendert_von: ich.name, geaendert_am: new Date().toISOString() }), id).run();
+      await protokolliere(db, ich.name, 'bearbeitet', 'kunde', id, an ? 'Kunde archiviert' : 'Kunde aus dem Archiv geholt');
+    }
+    return json({ ok: true });
+  }
   if (aktion === 'kunde-weg') {
-    await db.prepare('DELETE FROM kunden WHERE id = ?').bind(wert('id', 40)).run();
+    const id = wert('id', 40);
+    const r = await db.prepare('DELETE FROM kunden WHERE id = ?').bind(id).run();
+    if (r.meta.changes) await protokolliere(db, ich.name, 'geloescht', 'kunde', id, 'Kunde gelöscht');
     return json({ ok: true });
   }
   throw new Fehler('Unbekannte Aktion.', 404);
