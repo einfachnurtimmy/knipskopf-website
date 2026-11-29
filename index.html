@@ -381,6 +381,11 @@ button.row:hover{border-color:var(--gold)}
 .gate-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:14px 0 18px}
 .gate-links button{min-height:44px}
 .gate .btn{width:100%;border:0}
+.row.konto{justify-content:flex-start}
+.row.konto>span:first-child{flex:1 1 100%}
+.row.konto select{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;min-height:42px}
+.row.konto .danger{margin-left:auto}
+@media (min-width:700px){.row.konto>span:first-child{flex:1 1 auto}.row.konto .danger{margin-left:0}}
 .k-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .k-bar input{flex:1 1 220px;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
 .zahlen{display:flex;flex-wrap:wrap;gap:6px}
@@ -1348,6 +1353,7 @@ button.row:hover{border-color:var(--gold)}
   function demoApi(action, body) {
     if (action === "status") return { user: demo.user, csrf: "", einrichtung: false };
     if (action === "logout") demo.user = null;
+    if (action === "benutzer-rolle") demo.benutzer = demo.benutzer.map(b => b.name === body.name ? { ...b, rolle: body.rolle } : b);
     if (action === "daten") return { anfragen: demo.anfragen.map(a => ({ ...a })), kunden: demo.kunden.map(k => ({ ...k })), benutzer: ["admin", "orga"].includes(demo.user.rolle) ? demo.benutzer : [] };
     if (action === "kunde-speichern") demoKunde(body);
     if (action === "kunde-weg") demo.kunden = demo.kunden.filter(k => k.id !== body.id);
@@ -1402,7 +1408,7 @@ button.row:hover{border-color:var(--gold)}
   }
   async function load() {
     $("#org-error").hidden = true;
-    try { data = await api("daten"); render(); } catch (e) { fail($("#org-error"), e); }
+    try { data = await api("daten"); if (data.user && user) user = data.user; render(); } catch (e) { fail($("#org-error"), e); }
   }
   const stamp = s => new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   function showTab(name) {
@@ -1587,6 +1593,22 @@ button.row:hover{border-color:var(--gold)}
       // Löschen dürfen nur Admins; andere Admins nur der Hauptadmin
       const haupt = data.benutzer.some(x => x.haupt && x.name === user.name);
       if (admin && !u.haupt && u.name !== user.name && (u.rolle !== "admin" || haupt)) {
+        r.classList.add("konto");
+        const wahl = el("select"), ok = el("button", "chip", "Rolle speichern");
+        wahl.setAttribute("aria-label", "Rolle von " + u.name);
+        Object.entries(ROLLEN).reverse().forEach(([k, v]) => wahl.add(new Option(v, k)));
+        wahl.value = u.rolle;
+        ok.type = "button"; ok.hidden = true;
+        wahl.addEventListener("change", () => ok.hidden = wahl.value === u.rolle);
+        ok.addEventListener("click", async () => {
+          $("#org-error").hidden = true;
+          try {
+            await api("benutzer-rolle", { name: u.name, rolle: wahl.value });
+            say(VORSCHAU ? "Testansicht: nichts gespeichert." : u.name + " ist jetzt " + ROLLEN[wahl.value] + ".");
+            await load();
+          } catch (e) { fail($("#org-error"), e); $("#org-error").scrollIntoView({ block: "center" }); }
+        });
+        r.append(wahl, ok);
         const x = el("button", "chip danger", "Löschen"); x.type = "button";
         x.addEventListener("click", () => twice(x, async () => { try { await api("benutzer-weg", { name: u.name }); load(); } catch (e) { fail($("#org-error"), e); } }));
         r.append(x);

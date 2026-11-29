@@ -308,7 +308,7 @@ async function api(request, env) {
       const haupt = (await db.prepare("SELECT wert FROM einstellungen WHERE name = 'hauptadmin'").first())?.wert;
       benutzer = (await db.prepare('SELECT name, rolle FROM benutzer ORDER BY name').all()).results.map(b => ({ ...b, haupt: b.name === haupt }));
     }
-    return json({ ok: true, anfragen, kunden, benutzer });
+    return json({ ok: true, user: { name: ich.name, rolle: ich.rolle }, anfragen, kunden, benutzer });
   }
   if (!post) throw new Fehler('Ungültige Anfrage.', 405);
 
@@ -375,6 +375,18 @@ async function api(request, env) {
     const r = await db.prepare('INSERT OR IGNORE INTO benutzer (name, hash, salz, rolle) VALUES (?, ?, ?, ?)')
       .bind(name, await passwortHash(pw, salz), salz, rolle).run();
     if (!r.meta.changes) throw new Fehler('Diesen Benutzernamen gibt es schon.');
+    return json({ ok: true });
+  }
+  if (aktion === 'benutzer-rolle') {
+    darf(['admin']);
+    const rolle = wert('rolle', 20);
+    if (!ROLLEN.includes(rolle)) throw new Fehler('Unbekannte Rolle.');
+    // Gleiche Schutzregeln wie beim Löschen, alle in EINEM Befehl: Hauptadmin nie, die eigene Rolle nie,
+    // andere Admins nur durch den Hauptadmin
+    const haupt = "(SELECT wert FROM einstellungen WHERE name = 'hauptadmin')";
+    const r = await db.prepare(`UPDATE benutzer SET rolle = ? WHERE name = ? AND name <> ${haupt} AND name <> ? AND (rolle <> 'admin' OR ? = ${haupt}) AND EXISTS (SELECT 1 FROM benutzer WHERE name = ? AND rolle = 'admin')`)
+      .bind(rolle, name, ich.name, ich.name, ich.name).run();
+    if (!r.meta.changes) throw new Fehler('Die Rolle dieses Kontos darfst du nicht ändern.', 403);
     return json({ ok: true });
   }
   if (aktion === 'benutzer-weg') {
