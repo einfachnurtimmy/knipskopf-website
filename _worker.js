@@ -1,0 +1,391 @@
+// KNIPSKOPF – Serverteil für Cloudflare Pages (Advanced Mode): Kontaktformular, Login und "Organisation".
+// Braucht:  D1-Datenbank mit dem Bindungsnamen DB
+//           Geheimnis SETUP_CODE (mind. 12 Zeichen) zum Anlegen des ersten Admins
+//           Geheimnis BREVO_KEY für den Mailversand
+// In dieser Datei steht bewusst kein Passwort und kein Schlüssel.
+
+// Zum Start auf true setzen (auch in index.html)
+const ANNAHME = false;
+const POSTFACH = 'info@knipskopf.de';
+
+const SITZUNG_STUNDEN = 12;
+const RUNDEN = 100000;                       // mehr erlaubt Cloudflare bei PBKDF2 nicht
+const STATUS = { offen: 'Offen', zurueckgemeldet: 'Zurückgemeldet', angenommen: 'Angenommen', abgelehnt: 'Abgelehnt' };
+const KATEGORIEN = { event: 'Event / Veranstaltung', werbung: 'Unternehmen & Werbung', reel: 'Reel / Kurzfilm',
+  firma: 'Sonstige Firmenfotografie', immobilien: 'Immobilienfotografie', sonstiges: 'Sonstiges' };
+const ARTEN = { mail: 'E-Mail', telefon: 'Telefonisch', whatsapp: 'WhatsApp' };
+const ZEITEN = { '3-6': 'Frühaufsteher (3-6 Uhr)', '6-12': 'Vormittag (6-12 Uhr)', '12-14': 'Mittagspause (12-14 Uhr)',
+  '14-17': 'Nachmittag (14-17 Uhr)', '17-23': 'Späteule (17-23 Uhr)' };
+
+class Fehler extends Error { constructor(text, code = 400) { super(text); this.code = code; } }
+const json = (daten, code = 200, kopf = {}) => new Response(JSON.stringify(daten), { status: code,
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...kopf } });
+
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const zufall = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha = async text => hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+async function passwortHash(passwort, salz) {
+  const schluessel = await crypto.subtle.importKey('raw', enc.encode(passwort), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salz), iterations: RUNDEN }, schluessel, 256));
+}
+function gleich(a, b) {                      // Vergleich ohne verräterische Laufzeit
+  if (a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+// ---------- Datenbank (Tabellen entstehen von selbst) ----------
+const bereit = new WeakSet();               // je Datenbank nur einmal anlegen
+async function datenbank(env) {
+  if (!env.DB) throw new Fehler('Die Datenbank ist noch nicht verbunden (Bindung "DB").', 500);
+  if (!bereit.has(env.DB)) {
+    await env.DB.batch([
+      'CREATE TABLE IF NOT EXISTS benutzer (name TEXT PRIMARY KEY, hash TEXT NOT NULL, salz TEXT NOT NULL, rolle TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS sitzungen (id TEXT PRIMARY KEY, name TEXT NOT NULL, csrf TEXT NOT NULL, bis INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS anfragen (id TEXT PRIMARY KEY, daten TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS zaehler (art TEXT NOT NULL, wer TEXT NOT NULL, t INTEGER NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS zaehler_suche ON zaehler (art, wer, t)',
+      'CREATE TABLE IF NOT EXISTS einstellungen (name TEXT PRIMARY KEY, wert TEXT NOT NULL)',
+    ].map(s => env.DB.prepare(s)));
+    bereit.add(env.DB);
+  }
+  return env.DB;
+}
+const jetztSek = () => Math.floor(Date.now() / 1000);
+// Prüft die Grenze und zählt in EINEM Schritt, damit gleichzeitige Anfragen sie nicht umgehen
+async function reserviere(db, art, wer, max, sekunden) {
+  const r = await db.prepare('INSERT INTO zaehler (art, wer, t) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM zaehler WHERE art = ? AND wer = ? AND t > ?) < ?')
+    .bind(art, wer, jetztSek(), art, wer, jetztSek() - sekunden, max).run();
+  return r.meta.changes === 1;
+}
+const vergiss = (db, art, wer) => db.prepare('DELETE FROM zaehler WHERE art = ? AND wer = ?').bind(art, wer).run();
+const aufraeumen = db => db.prepare('DELETE FROM zaehler WHERE t <= ?').bind(jetztSek() - 86400).run();
+
+// Bei IPv6 zählt das ganze /64-Netz, sonst könnte man die Adresse einfach wechseln
+function netz(ip) {
+  if (!ip.includes(':')) return ip;
+  const [vorn, hinten = ''] = ip.split('::');
+  const a = vorn ? vorn.split(':') : [], b = hinten ? hinten.split(':') : [];
+  return [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b].slice(0, 4).map(x => parseInt(x, 16) || 0).join(':');
+}
+// IP-Adressen werden nur als Prüfwert mit einem zufälligen Zusatz gespeichert
+async function anschluss(db, request) {
+  await db.prepare("INSERT OR IGNORE INTO einstellungen (name, wert) VALUES ('zusatz', ?)").bind(zufall(32)).run();
+  const z = await db.prepare("SELECT wert FROM einstellungen WHERE name = 'zusatz'").first();
+  return sha(z.wert + netz(request.headers.get('CF-Connecting-IP') || ''));
+}
+// Liest höchstens "max" Bytes, auch wenn keine Länge angegeben ist
+async function koerper(request, max) {
+  if (!request.body) return new Uint8Array();
+  const leser = request.body.getReader(), teile = [];
+  let laenge = 0;
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) break;
+    laenge += value.length;
+    if (laenge > max) { await leser.cancel(); throw new Fehler('Die Anfrage ist zu groß.', 413); }
+    teile.push(value);
+  }
+  return new Uint8Array(await new Blob(teile).arrayBuffer());
+}
+
+// ---------- Mails über Brevo ----------
+async function mail(env, { an, betreff, text, antwortAn, absender, automatisch }) {
+  if (!env.BREVO_KEY) return false;
+  const senden = async mitAntwort => {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: absender, email: POSTFACH }, to: [{ email: an }], subject: betreff, textContent: text,
+        ...(mitAntwort ? { replyTo: { email: antwortAn } } : {}), ...(automatisch ? { headers: { 'Auto-Submitted': 'auto-replied' } } : {}) }),
+    });
+    if (!res.ok) console.log('Mail abgelehnt', res.status, await res.text());
+    return res;
+  };
+  try {
+    let res = await senden(true);
+    if (res.status === 400) res = await senden(false);   // z. B. unbrauchbare Antwortadresse: trotzdem zustellen
+    return res.ok;
+  } catch (e) { console.log('Mail fehlgeschlagen', e.message); return false; }
+}
+let notfall = [];                                          // Mail-Bremse, falls die Datenbank ausfällt
+
+// ---------- Kontaktformular ----------
+async function kontakt(request, env) {
+  const nein = code => json({ ok: false, bestaetigt: false }, code);
+  if (request.method !== 'POST') return nein(405);
+  if (!ANNAHME) return nein(503);              // noch im Aufbau: nichts speichern, nichts senden
+  const herkunft = request.headers.get('Origin');
+  if (herkunft && herkunft !== new URL(request.url).origin) return nein(403);
+  let f;
+  try {
+    const roh = await koerper(request, 30000);
+    f = await new Response(roh, { headers: { 'Content-Type': request.headers.get('Content-Type') || '' } }).formData();
+  } catch (e) { return nein(e instanceof Fehler ? e.code : 400); }
+  const feld = (n, max) => { const v = f.get(n); return typeof v === 'string' ? v.trim().slice(0, max) : ''; };
+  const zeile = v => v.replace(/[\r\n\t]+/g, ' ').trim();
+  if (feld('website', 200)) return nein(400);  // Spam-Falle
+
+  const vorname = zeile(feld('vorname', 80)), name = zeile(feld('name', 80)), email = zeile(feld('email', 160)),
+    telefon = zeile(feld('telefon', 60)), kat = feld('kategorie', 20), art = feld('kontaktart', 20),
+    zeit = feld('rueckruf', 10), text = feld('nachricht', 3000);
+  if (!vorname || !name || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(email)) return nein(422);
+  if (!Object.hasOwn(KATEGORIEN, kat) || !Object.hasOwn(ARTEN, art)) return nein(422);
+  if (art !== 'mail' && telefon.replace(/\D/g, '').length < 5) return nein(422);
+  if (art === 'telefon' && !Object.hasOwn(ZEITEN, zeit)) return nein(422);
+
+  const anfrage = { id: zufall(8), eingang: new Date().toISOString(), status: 'offen', vorname, name, email, telefon,
+    kategorie: KATEGORIEN[kat], kontaktart: ARTEN[art], rueckruf: art === 'telefon' ? ZEITEN[zeit] : '', nachricht: text,
+    datum: '', von: '', bis: '', ort: '', notiz: '', status_von: '', status_am: '', verlauf: [] };
+
+  let db = null, von = '', gespeichert = false;
+  try {
+    db = await datenbank(env);
+    von = await anschluss(db, request);
+    await aufraeumen(db);
+    // Schutz vor Spam-Fluten
+    if (!await reserviere(db, 'anfrage', von, 10, 3600) || !await reserviere(db, 'anfrage_gesamt', '*', 300, 86400)) return nein(429);
+    await db.prepare('INSERT INTO anfragen (id, daten) VALUES (?, ?)').bind(anfrage.id, JSON.stringify(anfrage)).run();
+    gespeichert = true;
+  } catch (e) { console.log('Speichern fehlgeschlagen', e.message); }
+  if (!gespeichert) {
+    notfall = notfall.filter(t => t > Date.now() - 3600000);
+    if (notfall.length >= 10) return nein(429);
+    notfall.push(Date.now());
+  }
+
+  const wann = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const gemailt = await mail(env, {
+    an: POSTFACH, absender: 'KNIPSKOPF Website', antwortAn: email, betreff: 'Anfrage: ' + anfrage.kategorie,
+    text: `Neue Anfrage über die Website\n\nEingegangen: ${wann} Uhr\nVorname: ${vorname}\nName: ${name}\nE-Mail: ${email}\nTelefon: ${telefon || '-'}\n`
+      + `Kategorie: ${anfrage.kategorie}\nKontakt per: ${anfrage.kontaktart}\n` + (anfrage.rueckruf ? `Rückrufzeit: ${anfrage.rueckruf}\n` : '')
+      + `\nNachricht:\n${text || '-'}\n`,
+  });
+  if (!gespeichert && !gemailt) return nein(500);
+
+  // Eingangsbestätigung, gedeckelt gegen Missbrauch
+  let bestaetigt = false;
+  if (db && von) {
+    try {
+      const an = await sha(email.toLowerCase());
+      if (await reserviere(db, 'best_an', an, 3, 86400) && await reserviere(db, 'best_von', von, 5, 86400) && await reserviere(db, 'best_gesamt', '*', 100, 86400)) {
+        // Nur ein schlichter Vorname kommt in die Anrede, sonst nichts aus dem Formular
+        const anrede = /^\p{L}[\p{L} '\-]{0,29}$/u.test(vorname) ? `Hallo ${vorname},` : 'Hallo,';
+        bestaetigt = await mail(env, {
+          an: email, absender: 'KNIPSKOPF', antwortAn: POSTFACH, automatisch: true, betreff: 'Deine Anfrage bei KNIPSKOPF ist angekommen',
+          text: `${anrede}\n\nvielen Dank für deine Anfrage und dein Vertrauen!\n\n`
+            + 'Alles hat geklappt: Deine Nachricht ist gut bei uns angekommen. Wir schauen sie uns an und melden uns schnellstmöglich bei dir zurück.\n\n'
+            + 'Bis bald und viele Grüße\nTim Wiener\nKNIPSKOPF – by Tim Wiener\ninfo@knipskopf.de\nInstagram: https://www.instagram.com/einfach_nur_knipskopf\n\n'
+            + '--\nDiese Bestätigung wurde automatisch verschickt. Falls du keine Anfrage gestellt hast, kannst du sie einfach ignorieren.\n',
+        });
+      }
+    } catch (e) { console.log('Bestätigung fehlgeschlagen', e.message); }
+  }
+  return json({ ok: true, bestaetigt });
+}
+
+// ---------- Login und Organisation ----------
+async function sitzung(db, request) {
+  const token = /(?:^|;\s*)(?:__Host-)?knipskopf=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '')?.[1];
+  if (!token) return null;
+  const id = await sha(token);
+  const z = await db.prepare('SELECT s.id, s.csrf, b.name, b.rolle, b.hash FROM sitzungen s JOIN benutzer b ON b.name = s.name WHERE s.id = ? AND s.bis > ?')
+    .bind(id, jetztSek()).first();
+  return z || null;
+}
+const keks = (wert, sicher, extra = '') => `${sicher ? '__Host-' : ''}knipskopf=${wert}; Path=/; HttpOnly; SameSite=Strict${sicher ? '; Secure' : ''}${extra}`;
+async function neueSitzung(db, name, rolle, sicher) {
+  const token = zufall(32), csrf = zufall(24);
+  await db.batch([
+    db.prepare('DELETE FROM sitzungen WHERE bis <= ?').bind(jetztSek()),
+    db.prepare('INSERT INTO sitzungen (id, name, csrf, bis) VALUES (?, ?, ?, ?)').bind(await sha(token), name, csrf, jetztSek() + SITZUNG_STUNDEN * 3600),
+  ]);
+  return json({ ok: true, user: { name, rolle }, csrf }, 200,
+    { 'Set-Cookie': keks(token, sicher) });
+}
+function pruefeKonto(name, pw) {
+  if (!/^[a-z0-9._-]{3,30}$/.test(name)) throw new Fehler('Benutzername: 3 bis 30 Zeichen (a-z, 0-9, Punkt, Strich).');
+  if (pw.length < 10) throw new Fehler('Das Passwort braucht mindestens 10 Zeichen.');
+}
+
+async function api(request, env) {
+  const url = new URL(request.url);
+  const lokal = ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !lokal) throw new Fehler('Anmeldung nur über HTTPS möglich.', 403);
+  const aktion = url.searchParams.get('aktion') || '';
+  const post = request.method === 'POST';
+  let ein = {};
+  if (post) {
+    if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) throw new Fehler('Ungültige Anfrage.', 405);
+    const herkunft = request.headers.get('Origin');
+    if (herkunft && herkunft !== url.origin) throw new Fehler('Ungültige Anfrage.', 403);
+    const roh = await koerper(request, 20000);
+    try { ein = JSON.parse(new TextDecoder().decode(roh)) || {}; } catch (e) { ein = {}; }
+  } else if (aktion !== 'status' && aktion !== 'daten') throw new Fehler('Ungültige Anfrage.', 405);
+  const wert = (n, max = 200) => ['string', 'number'].includes(typeof ein[n]) ? String(ein[n]).trim().slice(0, max) : '';
+
+  const db = await datenbank(env);
+  const ich = await sitzung(db, request);
+  const ohneKonten = async () => !(await db.prepare('SELECT 1 AS x FROM benutzer LIMIT 1').first());
+
+  if (aktion === 'status') return json({ ok: true, user: ich ? { name: ich.name, rolle: ich.rolle } : null, csrf: ich ? ich.csrf : '', einrichtung: await ohneKonten() });
+
+  if (aktion === 'einrichten' || aktion === 'login') {
+    const von = await anschluss(db, request);
+    const name = wert('name', 60).toLowerCase(), pw = wert('passwort');
+    const paar = await sha(von + '|' + name);
+    await aufraeumen(db);
+    // Grenzen je 15 Minuten: 20 je Anschluss, 5 je Anschluss und Name, 30 je Name über alle Anschlüsse
+    if (!await reserviere(db, 'login_ip', von, 20, 900) || !await reserviere(db, 'login_paar', paar, 5, 900)
+      || !await reserviere(db, 'login_name', name, 30, 900)) throw new Fehler('Zu viele Versuche. Bitte warte 15 Minuten.', 429);
+    // Nach Erfolg: nur die Zähler dieses Kontos leeren, beim Anschluss nur diesen einen Versuch zurücknehmen
+    const erfolg = async () => {
+      await vergiss(db, 'login_paar', paar);
+      await vergiss(db, 'login_name', name);
+      await db.prepare("DELETE FROM zaehler WHERE rowid IN (SELECT rowid FROM zaehler WHERE art = 'login_ip' AND wer = ? ORDER BY t DESC LIMIT 1)").bind(von).run();
+    };
+    if (aktion === 'einrichten') {
+      if (!(await ohneKonten())) throw new Fehler('Es gibt bereits ein Konto.', 403);
+      const code = String(env.SETUP_CODE || '').trim();
+      if (code.length < 12) throw new Fehler('Bitte lege in Cloudflare das Geheimnis SETUP_CODE an (mindestens 12 Zeichen) und lade die Seite neu hoch.', 500);
+      if (!gleich(await sha(wert('code').toUpperCase()), await sha(code.toUpperCase()))) throw new Fehler('Einrichtungscode ist falsch.', 403);
+      pruefeKonto(name, pw);
+      const salz = zufall(16);
+      const r = await db.prepare('INSERT INTO benutzer (name, hash, salz, rolle) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM benutzer)')
+        .bind(name, await passwortHash(pw, salz), salz, 'admin').run();
+      if (!r.meta.changes) throw new Fehler('Es gibt bereits ein Konto.', 403);
+      await erfolg();
+      return neueSitzung(db, name, 'admin', !lokal);
+    }
+    const konto = await db.prepare('SELECT hash, salz, rolle FROM benutzer WHERE name = ?').bind(name).first();
+    const hash = await passwortHash(pw, konto ? konto.salz : 'kein-konto');   // auch ohne Konto rechnen
+    if (!konto || !gleich(hash, konto.hash)) throw new Fehler('Benutzername oder Passwort ist falsch.', 401);
+    await erfolg();
+    return neueSitzung(db, name, konto.rolle, !lokal);
+  }
+
+  // ---- Ab hier nur angemeldet ----
+  if (!ich) throw new Fehler('Bitte melde dich an.', 401);
+  if (post && !gleich(request.headers.get('X-CSRF') || '', ich.csrf)) throw new Fehler('Sitzung abgelaufen. Bitte lade die Seite neu.', 403);
+  const admin = ich.rolle === 'admin';
+
+  if (aktion === 'logout') {
+    await db.prepare('DELETE FROM sitzungen WHERE id = ?').bind(ich.id).run();
+    return json({ ok: true }, 200, { 'Set-Cookie': keks('', !lokal, '; Max-Age=0') });
+  }
+  if (aktion === 'daten') {
+    const anfragen = (await db.prepare('SELECT daten FROM anfragen').all()).results.map(z => JSON.parse(z.daten));
+    const benutzer = admin ? (await db.prepare('SELECT name, rolle FROM benutzer ORDER BY name').all()).results : [];
+    return json({ ok: true, anfragen, benutzer });
+  }
+  if (!post) throw new Fehler('Ungültige Anfrage.', 405);
+
+  if (aktion === 'speichern') {
+    const id = wert('id', 40);
+    const neu = { status: wert('status', 20), datum: wert('datum', 10), von: wert('von', 5), bis: wert('bis', 5), ort: wert('ort', 200), notiz: wert('notiz', 2000) };
+    if (!Object.hasOwn(STATUS, neu.status)) throw new Fehler('Unbekannter Status.');
+    if (neu.datum && !/^\d{4}-\d{2}-\d{2}$/.test(neu.datum)) throw new Fehler('Datum ist ungültig.');
+    for (const z of [neu.von, neu.bis]) if (z && !/^\d{2}:\d{2}$/.test(z)) throw new Fehler('Uhrzeit ist ungültig.');
+    // Mehrere Anläufe, falls jemand gleichzeitig dieselbe Anfrage speichert
+    for (let anlauf = 0; anlauf < 4; anlauf++) {
+      const zeile = await db.prepare('SELECT daten, version FROM anfragen WHERE id = ?').bind(id).first();
+      if (!zeile) throw new Fehler('Anfrage nicht gefunden.', 404);
+      const alt = JSON.parse(zeile.daten);
+      const anders = f => (alt[f] || '') !== neu[f];
+      const was = [];
+      if (anders('status')) was.push(`Status: ${STATUS[alt.status]} → ${STATUS[neu.status]}`);
+      if (['datum', 'von', 'bis', 'ort'].some(anders)) {
+        const termin = [neu.datum.split('-').reverse().join('.'), neu.von + (neu.bis ? '–' + neu.bis : ''), neu.ort].filter(Boolean);
+        was.push('Termin: ' + (termin.join(', ') || 'entfernt'));
+      }
+      if (anders('notiz')) was.push('Notiz geändert');
+      if (!was.length) return json({ ok: true });
+      const jetzt = new Date().toISOString();
+      const satz = { ...alt, ...neu, verlauf: [...(alt.verlauf || []), { wer: ich.name, wann: jetzt, was: was.join(' · ') }].slice(-200) };
+      if (anders('status')) { satz.status_von = ich.name; satz.status_am = jetzt; }
+      const r = await db.prepare('UPDATE anfragen SET daten = ?, version = version + 1 WHERE id = ? AND version = ?')
+        .bind(JSON.stringify(satz), id, zeile.version).run();
+      if (r.meta.changes) return json({ ok: true });
+    }
+    throw new Fehler('Gleichzeitige Änderung. Bitte aktualisiere und versuche es noch einmal.', 409);
+  }
+  if (aktion === 'passwort') {
+    const alt = wert('alt'), neu = wert('neu');
+    if (!await reserviere(db, 'pw', ich.name, 5, 900)) throw new Fehler('Zu viele Versuche. Bitte warte 15 Minuten.', 429);
+    const konto = await db.prepare('SELECT salz FROM benutzer WHERE name = ?').bind(ich.name).first();
+    if (!gleich(await passwortHash(alt, konto.salz), ich.hash)) throw new Fehler('Das alte Passwort ist falsch.');
+    pruefeKonto(ich.name, neu);
+    await vergiss(db, 'pw', ich.name);
+    const salz = zufall(16);
+    await db.batch([
+      db.prepare('UPDATE benutzer SET hash = ?, salz = ? WHERE name = ?').bind(await passwortHash(neu, salz), salz, ich.name),
+      db.prepare('DELETE FROM sitzungen WHERE name = ? AND id <> ?').bind(ich.name, ich.id),
+    ]);
+    return json({ ok: true });
+  }
+
+  // ---- Nur Admin ----
+  if (!admin) throw new Fehler('Dafür fehlt dir die Berechtigung.', 403);
+  const name = wert('name', 60).toLowerCase();
+  if (aktion === 'benutzer-neu') {
+    const pw = wert('passwort'), rolle = wert('rolle') === 'admin' ? 'admin' : 'mitarbeiter';
+    pruefeKonto(name, pw);
+    const salz = zufall(16);
+    const r = await db.prepare('INSERT OR IGNORE INTO benutzer (name, hash, salz, rolle) VALUES (?, ?, ?, ?)')
+      .bind(name, await passwortHash(pw, salz), salz, rolle).run();
+    if (!r.meta.changes) throw new Fehler('Diesen Benutzernamen gibt es schon.');
+    return json({ ok: true });
+  }
+  if (aktion === 'benutzer-weg') {
+    if (name === ich.name) throw new Fehler('Du kannst dich nicht selbst löschen.');
+    // Löscht nur, wenn der Handelnde in diesem Moment noch Admin ist: so bleibt immer mindestens einer übrig
+    await db.batch([
+      db.prepare("DELETE FROM benutzer WHERE name = ? AND EXISTS (SELECT 1 FROM benutzer WHERE name = ? AND rolle = 'admin')").bind(name, ich.name),
+      db.prepare('DELETE FROM sitzungen WHERE name NOT IN (SELECT name FROM benutzer)'),
+    ]);
+    return json({ ok: true });
+  }
+  if (aktion === 'anfrage-weg') {
+    await db.prepare('DELETE FROM anfragen WHERE id = ?').bind(wert('id', 40)).run();
+    return json({ ok: true });
+  }
+  throw new Fehler('Unbekannte Aktion.', 404);
+}
+
+const SCHUTZ = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+};
+function geschuetzt(antwort, https) {
+  const neu = new Response(antwort.body, antwort);
+  for (const [k, v] of Object.entries(SCHUTZ)) neu.headers.set(k, v);
+  if (https) neu.headers.set('Strict-Transport-Security', 'max-age=15552000');
+  return neu;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url), pfad = url.pathname;
+    const lokal = ['127.0.0.1', 'localhost'].includes(url.hostname);
+    if (url.protocol === 'http:' && !lokal) { url.protocol = 'https:'; return Response.redirect(url.toString(), 308); }
+    const https = url.protocol === 'https:';
+    try {
+      // Die Website fragt wie bisher kontakt.php und api.php an – beantwortet wird das hier, PHP ist nicht nötig
+      if (pfad === '/kontakt.php' || pfad === '/kontakt') return geschuetzt(await kontakt(request, env), https);
+      if (pfad === '/api.php' || pfad === '/api') return geschuetzt(await api(request, env), https);
+    } catch (e) {
+      if (e instanceof Fehler) return geschuetzt(json({ ok: false, fehler: e.message }, e.code), https);
+      console.log('Serverfehler', e.stack || e.message);
+      return geschuetzt(json({ ok: false, fehler: 'Serverfehler. Bitte später noch einmal versuchen.' }, 500), https);
+    }
+    // Versehentlich hochgeladene PHP- oder interne Dateien niemals ausliefern
+    if (/\.php$/i.test(pfad) || pfad.startsWith('/_')) return geschuetzt(new Response('Nicht gefunden', { status: 404 }), https);
+    // Alles andere ist die statische Website
+    return geschuetzt(await env.ASSETS.fetch(request), https);
+  },
+};
