@@ -4,15 +4,17 @@
 //           Geheimnis BREVO_KEY für den Mailversand
 // In dieser Datei steht bewusst kein Passwort und kein Schlüssel.
 
-// Zum Start auf true setzen (auch in index.html)
-const ANNAHME = false;
+// Anfragenannahme: false = gesperrt (immer auch in index.html ändern)
+const ANNAHME = true;
 const POSTFACH = 'info@knipskopf.de';
 
 const SITZUNG_STUNDEN = 12;
 const RUNDEN = 100000;                       // mehr erlaubt Cloudflare bei PBKDF2 nicht
 const STATUS = { offen: 'Offen', zurueckgemeldet: 'Zurückgemeldet', angenommen: 'Angenommen', abgelehnt: 'Abgelehnt', abgeschlossen: 'Abgeschlossen' };
 // Auftrag: entsteht, sobald eine Anfrage angenommen ist
-const AUFTRAG = { angenommen: 'Auftrag angenommen', stattgefunden: 'Termin hat stattgefunden', fertig: 'Auftrag vollständig abgeschlossen' };
+const AUFTRAG = { angenommen: 'Auftrag angenommen (offen)', stattgefunden: 'Shooting beendet', fertig: 'Abgeschlossen', abgebrochen: 'Abgebrochen' };
+// Zahlungsstand eines abgeschlossenen Auftrags; erst "bezahlt" legt ihn ins Archiv
+const ZAHLUNG = { '': 'Noch keine Rechnung ausgestellt', rechnung: 'Rechnung ausgestellt', bezahlt: 'Bezahlt' };
 // Rollen und was sie dürfen (geprüft wird immer hier auf dem Server)
 const ROLLEN = ['admin', 'orga', 'mitarbeiter', 'leser'];
 const BEARBEITEN = ['admin', 'orga', 'mitarbeiter'];   // Anfragen bearbeiten
@@ -144,10 +146,15 @@ async function kontakt(request, env) {
   if (!Object.hasOwn(KATEGORIEN, kat) || !Object.hasOwn(ARTEN, art)) return nein(422);
   if (art !== 'mail' && telefon.replace(/\D/g, '').length < 5) return nein(422);
   if (art === 'telefon' && !Object.hasOwn(ZEITEN, zeit)) return nein(422);
+  if (feld('datenschutz', 20) !== 'gelesen') return nein(422);   // Haken bei der Datenschutzerklärung
 
+  const akte = feld('kundenakte', 5) === 'ja';  // freiwillige Einwilligung zur Kundenakte
   const anfrage = { id: zufall(8), eingang: new Date().toISOString(), status: 'offen', vorname, name, email, telefon,
     kategorie: KATEGORIEN[kat], kontaktart: ARTEN[art], rueckruf: art === 'telefon' ? ZEITEN[zeit] : '', nachricht: text,
     datum: '', von: '', bis: '', ort: '', notiz: '', status_von: '', status_am: '', verlauf: [] };
+  // Nachweis: ob, wann und mit welchem Wortlaut eingewilligt wurde
+  anfrage.kundenakte = akte;
+  if (akte) Object.assign(anfrage, { kundenakte_am: anfrage.eingang, kundenakte_text: 'Ich willige ein, dass meine Angaben für zukünftige Aufträge als Kundenakte gespeichert werden.' });
 
   let db = null, von = '', gespeichert = false;
   try {
@@ -170,6 +177,7 @@ async function kontakt(request, env) {
     an: POSTFACH, absender: 'KNIPSKOPF Website', antwortAn: email, betreff: 'Anfrage: ' + anfrage.kategorie,
     text: `Neue Anfrage über die Website\n\nEingegangen: ${wann} Uhr\nVorname: ${vorname}\nName: ${name}\nE-Mail: ${email}\nTelefon: ${telefon || '-'}\n`
       + `Kategorie: ${anfrage.kategorie}\nKontakt per: ${anfrage.kontaktart}\n` + (anfrage.rueckruf ? `Rückrufzeit: ${anfrage.rueckruf}\n` : '')
+      + `Einwilligung Kundenakte: ${akte ? 'Ja' : 'Nein'}\n`
       + `\nNachricht:\n${text || '-'}\n`,
   });
   if (!gespeichert && !gemailt) return nein(500);
@@ -312,6 +320,20 @@ async function api(request, env) {
   }
   if (!post) throw new Fehler('Ungültige Anfrage.', 405);
 
+  // Gelesen-Merker je Konto (auch für Leser): keine inhaltliche Änderung, deshalb kein Verlaufseintrag
+  if (aktion === 'gelesen') {
+    const id = wert('id', 40);
+    for (let anlauf = 0; anlauf < 4; anlauf++) {
+      const zeile = await db.prepare('SELECT daten, version FROM anfragen WHERE id = ?').bind(id).first();
+      if (!zeile) break;
+      const x = JSON.parse(zeile.daten);
+      if ((x.gelesen || []).includes(ich.name)) break;
+      x.gelesen = [...(x.gelesen || []), ich.name].slice(-100);
+      const r = await db.prepare('UPDATE anfragen SET daten = ?, version = version + 1 WHERE id = ? AND version = ?').bind(JSON.stringify(x), id, zeile.version).run();
+      if (r.meta.changes) break;
+    }
+    return json({ ok: true });
+  }
   if (aktion === 'speichern') {
     darf(BEARBEITEN);
     const id = wert('id', 40);
@@ -327,7 +349,14 @@ async function api(request, env) {
       const zeile = await db.prepare('SELECT daten, version FROM anfragen WHERE id = ?').bind(id).first();
       if (!zeile) throw new Fehler('Anfrage nicht gefunden.', 404);
       const alt = JSON.parse(zeile.daten);
+      // Nicht mitgeschickte Felder bleiben, wie sie sind (z. B. wenn nur der Status geändert wird)
+      for (const f of ['datum', 'von', 'bis', 'ort', 'notiz']) if (!Object.hasOwn(ein, f)) neu[f] = alt[f] || '';
       Object.assign(neu, auftragsstand(alt, wunschStatus, wunsch));
+      neu.zahlung = neu.status !== 'abgeschlossen' ? '' : (Object.hasOwn(ein, 'zahlung') ? wert('zahlung', 20) : (alt.zahlung || ''));
+      if (!Object.hasOwn(ZAHLUNG, neu.zahlung)) throw new Fehler('Unbekannter Zahlungsstand.');
+      // Nummern für die Buchhaltung: nur ändern, wenn sie mitgeschickt wurden
+      for (const f of ['auftragsnr', 'rechnungsnr', 'rechnungsdatum']) neu[f] = Object.hasOwn(ein, f) ? wert(f, 40) : (alt[f] || '');
+      if (neu.rechnungsdatum && !/^\d{4}-\d{2}-\d{2}$/.test(neu.rechnungsdatum)) throw new Fehler('Rechnungsdatum ist ungültig.');
       const anders = f => (alt[f] || '') !== neu[f];
       const was = [];
       if (anders('status')) was.push(`Status: ${STATUS[alt.status]} → ${STATUS[neu.status]}`);
@@ -337,6 +366,10 @@ async function api(request, env) {
       }
       const vorher = auftragVon(alt);
       if (vorher !== neu.auftrag) was.push('Auftrag: ' + (vorher ? AUFTRAG[vorher] + ' → ' : '') + (AUFTRAG[neu.auftrag] || 'entfernt'));
+      if (anders('auftragsnr')) was.push('Auftragsnummer: ' + (neu.auftragsnr || 'entfernt'));
+      if (anders('rechnungsnr')) was.push('Rechnungsnummer: ' + (neu.rechnungsnr || 'entfernt'));
+      if (anders('rechnungsdatum')) was.push('Rechnungsdatum: ' + (neu.rechnungsdatum.split('-').reverse().join('.') || 'entfernt'));
+      if (anders('zahlung')) was.push('Zahlung: ' + ZAHLUNG[neu.zahlung]);
       if (anders('notiz')) was.push('Notiz geändert');
       if (!was.length) return json({ ok: true });
       const jetzt = new Date().toISOString();
@@ -406,6 +439,27 @@ async function api(request, env) {
   if (aktion === 'anfrage-weg') {
     await db.prepare('DELETE FROM anfragen WHERE id = ?').bind(wert('id', 40)).run();
     return json({ ok: true });
+  }
+
+  // ---- Auftrag selbst anlegen (z. B. Termin am Telefon vereinbart) ----
+  if (aktion === 'auftrag-neu') {
+    const zeile1 = (n, max) => wert(n, max).replace(/[\r\n\t]+/g, ' ');
+    const a = { vorname: zeile1('vorname', 80), name: zeile1('nachname', 80), email: zeile1('email', 160), telefon: zeile1('telefon', 60),
+      datum: wert('datum', 10), von: wert('von', 5), bis: wert('bis', 5), ort: wert('ort', 200), notiz: wert('notiz', 2000),
+      auftragsnr: wert('auftragsnr', 40), rechnungsnr: wert('rechnungsnr', 40) };
+    const kat = wert('kategorie', 20), art = wert('kontaktart', 20);
+    const WEGE = { ...ARTEN, persoenlich: 'Persönlich' };
+    if (!a.name) throw new Fehler('Bitte mindestens den Namen eintragen.');
+    if (!Object.hasOwn(KATEGORIEN, kat)) throw new Fehler('Bitte eine Kategorie wählen.');
+    if (!Object.hasOwn(WEGE, art)) throw new Fehler('Bitte wähle, wie der Auftrag zustande kam.');
+    if (a.email && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(a.email)) throw new Fehler('Die E-Mail-Adresse ist ungültig.');
+    if (a.datum && !/^\d{4}-\d{2}-\d{2}$/.test(a.datum)) throw new Fehler('Datum ist ungültig.');
+    for (const z of [a.von, a.bis]) if (z && !/^\d{2}:\d{2}$/.test(z)) throw new Fehler('Uhrzeit ist ungültig.');
+    const jetzt = new Date().toISOString(), id = zufall(8);
+    const satz = { id, eingang: jetzt, manuell: true, status: 'angenommen', auftrag: 'angenommen', ...a, kategorie: KATEGORIEN[kat], kontaktart: WEGE[art],
+      rueckruf: '', nachricht: '', status_von: ich.name, status_am: jetzt, verlauf: [{ wer: ich.name, wann: jetzt, was: 'Auftrag selbst angelegt' }] };
+    await db.prepare('INSERT INTO anfragen (id, daten) VALUES (?, ?)').bind(id, JSON.stringify(satz)).run();
+    return json({ ok: true, id });
   }
 
   // ---- Kundenkartei ----

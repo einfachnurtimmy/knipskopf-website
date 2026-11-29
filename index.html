@@ -283,6 +283,12 @@ body.show-form main>:not(.formpage):not(dialog){display:none}
 .choices input{accent-color:var(--gold);width:18px;height:18px}
 .field.fehlt input:not([type=radio]),.field.fehlt select,.field.fehlt .choices label{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.3)}
 .field.fehlt>label:first-child,.field.fehlt legend{color:#ff8080}
+.field.haken{display:flex;flex-direction:row;align-items:flex-start;gap:12px;text-align:left;border:1.5px solid transparent;border-radius:10px;padding:8px}
+.field.haken input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--gold);cursor:pointer}
+.field.haken label{display:inline;font-weight:400;cursor:pointer}
+.field.haken button{padding:0;color:var(--gold);text-decoration:underline;font:inherit}
+.field.haken label small{display:block;color:var(--muted);margin-top:3px}
+.field.haken.fehlt{border-color:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.3)}
 .form-hint{border:1.5px solid #ff4d4d;border-radius:9px;padding:12px 14px;background:rgba(255,77,77,.1)}
 .privacy-note{font-size:14px;color:var(--muted)}
 .privacy-note button{color:var(--gold);text-decoration:underline;padding:0}
@@ -314,7 +320,7 @@ button.row:hover{border-color:var(--gold)}
 .row>span:first-child{min-width:0;overflow-wrap:anywhere}
 .badge{font-size:13px;font-weight:700;border:1px solid currentColor;border-radius:20px;padding:3px 11px;white-space:nowrap}
 .badge.offen{color:var(--gold)}.badge.zurueckgemeldet{color:#6cc4ff}.badge.angenommen{color:#5fd68b}.badge.abgelehnt{color:#ff8080}.badge.abgeschlossen{color:#b9a6ff}
-.badge.a-angenommen{color:var(--gold)}.badge.a-stattgefunden{color:#6cc4ff}.badge.a-fertig{color:#5fd68b}
+.badge.a-angenommen{color:var(--gold)}.badge.a-stattgefunden{color:#6cc4ff}.badge.a-fertig{color:#5fd68b}.badge.a-abgebrochen{color:#ff8080}
 .empty{color:var(--muted);padding:14px 0}
 .org-sub{font-size:18px;margin:24px 0 10px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;max-width:760px}
@@ -386,13 +392,76 @@ button.row:hover{border-color:var(--gold)}
 .row.konto select{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;min-height:42px}
 .row.konto .danger{margin-left:auto}
 @media (min-width:700px){.row.konto>span:first-child{flex:1 1 auto}.row.konto .danger{margin-left:0}}
+.termin.nummern .field:first-child{grid-column:auto}
+.archiv{margin-top:22px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.archiv summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;font-weight:700}
+.archiv summary .i{width:22px;height:22px;color:var(--gold)}
+.archiv[open]{padding-bottom:10px}
+.row small.nr{color:var(--text)}
+.block{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;text-align:left;min-width:0}
+#d-stand,#d-termin{margin-top:14px}
+.block .kopf{display:flex;align-items:center;gap:8px;margin:0;color:var(--gold);font-weight:700;font-size:16px}
+.block .kopf .i{width:20px;height:20px}
+.termin-box{border-color:var(--gold)}
+#n-form{text-align:left}
+.stand{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.block p{margin:0;overflow-wrap:anywhere}
+#d-termin strong{font-size:19px}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;text-align:left}
+.d-head h2{min-width:0;overflow-wrap:anywhere;margin:6px 0 0}
+.d-tools{display:flex;flex-direction:column;gap:8px;flex:none}
+#d-edit{border-color:var(--gold);color:var(--gold);font-weight:700}
+#d-notiz,#d-form{margin-top:14px}
+#d-notiz p:last-child{white-space:pre-wrap}
+#d-verlauf summary{font-size:15px}
+#d-verlauf[open] ul{margin:4px 0}
+.stand select{max-width:100%;min-height:44px;font:inherit;font-weight:700;background:var(--panel);border:1px solid currentColor;border-radius:10px;padding:6px 10px;color:var(--text)}
+.stand select.offen,.stand select.a-angenommen{color:var(--gold)}.stand select.zurueckgemeldet,.stand select.a-stattgefunden{color:#6cc4ff}.stand select.angenommen,.stand select.a-fertig{color:#5fd68b}.stand select.abgelehnt,.stand select.a-abgebrochen{color:#ff8080}.stand select.abgeschlossen{color:#b9a6ff}
+.stand select option{color:#fff;background:#111}
+.stack.erst{margin-top:0;gap:10px}
+.row.unbezahlt,button.row.unbezahlt:hover,#d-stand.unbezahlt{border:2px solid #ff7a00}
+.row small.zahlhinweis{color:#ff9a3d;font-weight:700}
+.row.ueberfaellig,button.row.ueberfaellig:hover,#d-stand.ueberfaellig{border:2px solid #ff3b3b}
+.row.ueberfaellig small.zahlhinweis{color:#ff7070}
+.row.ohne-rechnung,button.row.ohne-rechnung:hover,#d-stand.ohne-rechnung{border:2px solid #ffe14d;background:rgba(255,225,77,.17)}
+.row.ohne-rechnung small.zahlhinweis,#d-stand.ohne-rechnung .zahlhinweis{color:#ffe14d}
+#d-stand .zahlhinweis{font-weight:700;color:#ff9a3d}
+#d-stand.ueberfaellig .zahlhinweis{color:#ff7070}
+.termin.nummern .field.breit{grid-column:1/-1}
+.abschluss{display:grid;gap:10px}
+.d-speichern{position:sticky;bottom:-22px;display:grid;gap:8px;margin-top:12px;padding:8px 0 14px;background:var(--panel)}
+#detail{overflow:visible;padding:0;max-height:calc(100% - 40px)}
+#detail[open]{display:flex;flex-direction:column}
+.d-scroll{overflow:auto;min-height:0;padding:22px 20px;border-radius:13px;scroll-padding-bottom:100px;overscroll-behavior:contain}
+.d-x{position:absolute;top:-12px;right:-8px;z-index:2;width:42px;height:42px;border-radius:50%;background:#e5383b;color:#fff;border:2px solid #fff;font-size:19px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;transition:transform .15s,background .15s}
+.d-x:hover,.d-x:focus-visible{background:#ff4d4f;transform:scale(1.1)}
+.d-head{padding-top:10px}
+.d-tools{align-items:flex-end}
+#d-edit{align-self:stretch}
+#d-kunde{min-height:32px;padding:3px 11px;font-size:12.5px}
+#d-edit,#d-kunde{transition:transform .18s ease,border-color .18s}
+#d-edit:hover,#d-edit:focus-visible,#d-kunde:hover,#d-kunde:focus-visible{transform:scale(1.08);border-color:var(--gold)}
+#frage{max-width:420px}
+#s-ok{width:100%}
+.org-actions .chip{transition:background .2s,color .2s,border-color .2s,transform .2s}
+.org-actions .chip:hover,.org-actions .chip:focus-visible{background:var(--gold);border-color:var(--gold);color:#14100a;font-weight:700;transform:translateY(-1px)}
+.row.neu,button.row.neu:hover{border:2px solid var(--gold);box-shadow:0 0 14px rgba(255,184,20,.3)}
+.tile{position:relative}
+.tile .punkt{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:13.5px;line-height:1;background:var(--gold);color:#14100a}
+.tile[aria-pressed="true"] .punkt{background:#14100a;color:var(--gold)}
+#detail .d-foot{justify-content:flex-end}
+.org-actions #reload{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+#reload .i{width:21px;height:21px}
+#reload.dreht .i{animation:drehen .8s linear infinite}
+@keyframes drehen{to{transform:rotate(360deg)}}
+#d-info small.wann{display:block;color:var(--muted);margin-top:3px}
 .k-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .k-bar input{flex:1 1 220px;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
 .zahlen{display:flex;flex-wrap:wrap;gap:6px}
 .zahlen .badge{color:var(--muted)}
 .zahlen .badge.an{color:#5fd68b}
 .hilfe{display:block;color:var(--muted);font-size:13px;margin-top:6px}
-.d-kunde{margin-top:10px}
+
 #k-anfragen .row{text-align:left}
 
 /* Einblenden beim Scrollen: Inhalt bleibt immer sichtbar */
@@ -449,6 +518,8 @@ button.row:hover{border-color:var(--gold)}
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
   <symbol id="kartei" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16c.5-2 1.6-2.8 3-2.8s2.500.8 3 2.8M14 10h4M14 14h4"/></symbol>
   <symbol id="auftrag" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 01-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></symbol>
+  <symbol id="ordner" viewBox="0 0 24 24"><path d="M3 6a1 1 0 011-1h5l2 2.5h9a1 1 0 011 1V18a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></symbol>
   <symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
   <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.5M17 14c2.500.4 4 2.5 4 6"/></symbol>
   <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
@@ -484,7 +555,7 @@ button.row:hover{border-color:var(--gold)}
 
 <main>
   <section class="hero" id="start">
-    <div class="wip" role="note"><strong>🚧 Website im Aufbau</strong><span>Noch nicht in Betrieb. Anfragen sind derzeit noch nicht möglich.</span></div>
+    <div class="wip" role="note"><strong>🚧 Website im Aufbau</strong><span>Noch im Test. Das Kontaktformular ist testweise freigeschaltet.</span></div>
     <div class="sky" aria-hidden="true"><div class="scene"><i class="sun"></i></div></div>
     <div id="embers" aria-hidden="true"></div>
     <div class="wrap hero-grid">
@@ -807,7 +878,15 @@ button.row:hover{border-color:var(--gold)}
           <textarea id="nachricht" name="nachricht" rows="5" maxlength="3000"></textarea>
         </div>
         <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-        <p class="privacy-note">Deine Angaben werden nur verwendet, um deine Anfrage zu bearbeiten. Mehr dazu in der <button type="button" data-legal="datenschutz">Datenschutzerklärung</button>.</p>
+        <p class="privacy-note">Deine Angaben werden nur verwendet, um deine Anfrage zu bearbeiten.</p>
+        <div class="field haken" id="f-datenschutz">
+          <input type="checkbox" id="datenschutz-ok" name="datenschutz" value="gelesen" required>
+          <span><label for="datenschutz-ok">Ich habe die</label> <button type="button" data-legal="datenschutz">Datenschutzerklärung</button> <label for="datenschutz-ok">zur Kenntnis genommen. <span aria-hidden="true">*</span></label></span>
+        </div>
+        <div class="field haken" id="f-kundenakte">
+          <input type="checkbox" id="kundenakte-ok" name="kundenakte" value="ja">
+          <label for="kundenakte-ok">Ich willige ein, dass meine Angaben für zukünftige Aufträge als Kundenakte gespeichert werden. <small>(freiwillig, jederzeit widerrufbar, z. B. per E-Mail an info@knipskopf.de)</small></label>
+        </div>
         <p class="form-hint" id="hint" role="alert" hidden></p>
         <div id="taube" hidden>
           <p role="status">Guter Versuch, aber sowas machen wir nicht mehr :)</p>
@@ -863,10 +942,10 @@ button.row:hover{border-color:var(--gold)}
     <p class="demo" id="org-demo" hidden>Testansicht: Alle Einträge sind Beispiele. Änderungen gehen beim Neuladen verloren.</p>
     <div class="org-head">
       <div><p class="kicker">Organisation</p><p id="who"></p></div>
-      <div class="org-actions"><button type="button" class="chip" id="reload">Aktualisieren</button><button type="button" class="chip" id="logout">Abmelden</button></div>
+      <div class="org-actions"><button type="button" class="chip" id="reload" aria-label="Aktualisieren" title="Aktualisieren"><svg class="i" aria-hidden="true"><use href="#sync"/></svg></button><button type="button" class="chip" id="logout">Abmelden</button></div>
     </div>
     <div class="org-tabs" id="tabs">
-      <button type="button" class="tile" data-tab="anfragen" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#mail"/></svg><span>Anfragen</span></button>
+      <button type="button" class="tile" data-tab="anfragen" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#mail"/></svg><span>Anfragen</span><b class="punkt" id="neu-zahl" hidden></b></button>
       <button type="button" class="tile" data-tab="kalender" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#cal"/></svg><span>Kalender</span></button>
       <button type="button" class="tile" data-tab="auftraege" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#auftrag"/></svg><span>Aufträge</span></button>
       <button type="button" class="tile" data-tab="kunden" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#kartei"/></svg><span>Kundenkartei</span></button>
@@ -877,6 +956,10 @@ button.row:hover{border-color:var(--gold)}
     <div id="tab-anfragen">
       <div class="chips-row small" id="status-filter"></div>
       <div id="list" class="list"></div>
+      <details class="archiv" id="anf-nein">
+        <summary><svg class="i" aria-hidden="true"><use href="#ordner"/></svg><span id="anf-nein-titel"></span></summary>
+        <div id="anf-nein-liste" class="list"></div>
+      </details>
     </div>
     <div id="tab-kalender" hidden>
       <div class="cal-head"><button type="button" class="chip" id="m-prev" aria-label="Vorheriger Monat">‹</button><strong id="m-title"></strong><button type="button" class="chip" id="m-next" aria-label="Nächster Monat">›</button></div>
@@ -885,8 +968,17 @@ button.row:hover{border-color:var(--gold)}
       <div id="agenda" class="list"></div>
     </div>
     <div id="tab-auftraege" hidden>
+      <div class="k-bar"><input type="search" id="auf-suche" placeholder="Name oder Nummer suchen …" aria-label="Aufträge suchen"><button type="button" class="chip" id="n-auf" hidden>+ Neuer Auftrag</button></div>
       <div class="chips-row small" id="auf-filter"></div>
       <div id="auftraege" class="list"></div>
+      <details class="archiv" id="archiv">
+        <summary><svg class="i" aria-hidden="true"><use href="#ordner"/></svg><span id="archiv-titel">Archiv</span></summary>
+        <div id="archiv-liste" class="list"></div>
+      </details>
+      <details class="archiv" id="auf-weg">
+        <summary><svg class="i" aria-hidden="true"><use href="#ordner"/></svg><span id="auf-weg-titel">Abgebrochen</span></summary>
+        <div id="auf-weg-liste" class="list"></div>
+      </details>
     </div>
     <div id="tab-kunden" hidden>
       <div class="k-bar">
@@ -921,25 +1013,97 @@ button.row:hover{border-color:var(--gold)}
   </div>
 </section>
 <dialog class="legal" id="detail" aria-labelledby="d-title">
-  <h2 id="d-title"></h2>
-  <dl id="d-info"></dl>
-  <h3>Verlauf</h3>
-  <ul id="d-log"></ul>
-  <button type="button" class="chip d-kunde" id="d-kunde" hidden></button>
-  <form id="d-form" class="stack">
-    <div class="field"><label for="dstatus">Status</label><select id="dstatus" name="status"></select></div>
-    <div class="field" id="f-auftrag" hidden><label for="dauftrag">Auftragsstatus</label><select id="dauftrag" name="auftrag"></select></div>
-    <div class="termin">
-      <div class="field"><label for="ddatum">Tag</label><input id="ddatum" name="datum" type="date"></div>
-      <div class="field"><label for="dvon">Von</label><input id="dvon" name="von" type="time"></div>
-      <div class="field"><label for="dbis">Bis</label><input id="dbis" name="bis" type="time"></div>
+  <button type="button" class="d-x" id="d-x" aria-label="Schließen">✕</button>
+  <div class="d-scroll" id="d-scroll">
+  <div class="d-head">
+    <h2 id="d-title"></h2>
+    <div class="d-tools">
+      <button type="button" class="chip" id="d-edit" hidden>Bearbeiten</button>
+      <button type="button" class="chip" id="d-kunde" hidden></button>
     </div>
-    <div class="field"><label for="dort">Standort</label><input id="dort" name="ort" maxlength="200"></div>
+  </div>
+  <div id="d-view">
+    <dl id="d-info"></dl>
+    <div class="block" id="d-stand"></div>
+    <div class="block termin-box" id="d-termin"></div>
+    <div class="block" id="d-notiz"></div>
+    <div class="d-speichern" id="d-speichern" hidden></div>
+  </div>
+  <form id="d-form" class="stack" hidden>
+    <div class="block">
+      <div class="field"><label class="kopf" for="dstatus">Anfragestatus</label><select id="dstatus" name="status"></select></div>
+    </div>
+    <div class="block" id="f-auftrag" hidden>
+      <div class="field"><label class="kopf" for="dauftrag">Auftragsstatus</label><select id="dauftrag" name="auftrag"></select></div>
+      <div class="termin nummern" id="f-nummern" hidden>
+        <div class="field"><label for="danr">Auftragsnummer</label><input id="danr" name="auftragsnr" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label for="drnr">Rechnungsnummer</label><input id="drnr" name="rechnungsnr" maxlength="40" autocomplete="off"></div>
+        <div class="field breit"><label for="drdatum">Rechnung ausgestellt am</label><input id="drdatum" name="rechnungsdatum" type="date"></div>
+      </div>
+      <div class="field" id="f-zahlung" hidden><label for="dzahlung">Zahlung</label><select id="dzahlung" name="zahlung"></select></div>
+    </div>
+    <div class="block termin-box">
+      <p class="kopf"><svg class="i" aria-hidden="true"><use href="#cal"/></svg>Termin</p>
+      <div class="termin">
+        <div class="field"><label for="ddatum">Tag</label><input id="ddatum" name="datum" type="date"></div>
+        <div class="field"><label for="dvon">Von</label><input id="dvon" name="von" type="time"></div>
+        <div class="field"><label for="dbis">Bis</label><input id="dbis" name="bis" type="time"></div>
+      </div>
+      <div class="field"><label for="dort">Standort</label><input id="dort" name="ort" maxlength="200"></div>
+    </div>
     <div class="field"><label for="dnotiz">Interne Notiz</label><textarea id="dnotiz" name="notiz" rows="3" maxlength="2000"></textarea></div>
     <p class="form-hint" id="d-error" role="alert" hidden></p>
     <button class="btn btn-gold">Speichern</button>
   </form>
-  <div class="d-foot"><button type="button" class="chip" id="d-close">Schließen</button><button type="button" class="chip danger" id="d-delete">Anfrage löschen</button></div>
+  <div class="d-foot"><button type="button" class="chip danger" id="d-delete" hidden>Anfrage löschen</button></div>
+  <details class="archiv" id="d-verlauf">
+    <summary><svg class="i" aria-hidden="true"><use href="#pulse"/></svg><span id="d-verlauf-titel">Verlauf</span></summary>
+    <ul id="d-log"></ul>
+  </details>
+  </div>
+</dialog>
+<dialog class="legal" id="frage" aria-labelledby="frage-titel">
+  <h2 id="frage-titel">Ohne Speichern schließen?</h2>
+  <p>Du hast etwas geändert, das noch nicht gespeichert ist.</p>
+  <div class="stack">
+    <button type="button" class="btn btn-gold" id="frage-speichern">Nein, speichern und schließen</button>
+    <button type="button" class="chip danger" id="frage-weg">Ja, ohne Speichern schließen</button>
+    <button type="button" class="chip" id="frage-zurueck">Zurück</button>
+  </div>
+</dialog>
+<dialog class="legal" id="neu" aria-labelledby="n-title">
+  <h2 id="n-title">Neuer Auftrag</h2>
+  <form id="n-form" class="stack" novalidate>
+    <div class="block">
+      <p class="kopf">Kunde</p>
+      <div class="field"><label for="nvor">Vorname</label><input id="nvor" name="vorname" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label for="nnach">Name / Firma *</label><input id="nnach" name="nachname" maxlength="80" autocomplete="off" required></div>
+      <div class="field"><label for="ntel">Telefonnummer</label><input id="ntel" name="telefon" type="tel" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="nmail">E-Mail</label><input id="nmail" name="email" type="email" maxlength="160" autocapitalize="none" autocomplete="off"></div>
+    </div>
+    <div class="block">
+      <p class="kopf">Auftrag</p>
+      <div class="field"><label for="nkat">Kategorie *</label><select id="nkat" name="kategorie" required></select></div>
+      <div class="field"><label for="nart">Vereinbart</label><select id="nart" name="kontaktart"><option value="telefon">Telefonisch</option><option value="whatsapp">WhatsApp</option><option value="mail">E-Mail</option><option value="persoenlich">Persönlich</option></select></div>
+      <div class="termin nummern">
+        <div class="field"><label for="nanr">Auftragsnummer</label><input id="nanr" name="auftragsnr" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label for="nrnr">Rechnungsnummer</label><input id="nrnr" name="rechnungsnr" maxlength="40" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="block termin-box">
+      <p class="kopf"><svg class="i" aria-hidden="true"><use href="#cal"/></svg>Termin</p>
+      <div class="termin">
+        <div class="field"><label for="ndatum">Tag</label><input id="ndatum" name="datum" type="date"></div>
+        <div class="field"><label for="nvon">Von</label><input id="nvon" name="von" type="time"></div>
+        <div class="field"><label for="nbis">Bis</label><input id="nbis" name="bis" type="time"></div>
+      </div>
+      <div class="field"><label for="nort">Standort</label><input id="nort" name="ort" maxlength="200"></div>
+    </div>
+    <div class="field"><label for="nnotiz">Interne Notiz</label><textarea id="nnotiz" name="notiz" rows="3" maxlength="2000"></textarea></div>
+    <p class="form-hint" id="n-error" role="alert" hidden></p>
+    <button class="btn btn-gold" id="n-send">Auftrag anlegen</button>
+  </form>
+  <div class="d-foot"><button type="button" class="chip" id="n-close">Schließen</button></div>
 </dialog>
 <dialog class="legal" id="kunde" aria-labelledby="k-title">
   <h2 id="k-title"></h2>
@@ -1013,7 +1177,8 @@ button.row:hover{border-color:var(--gold)}
   <p>Die Angaben werden verschlüsselt übertragen, im internen Bereich gespeichert und per E-Mail an info@knipskopf.de geschickt. An deine Adresse geht eine automatische Eingangsbestätigung. Um Missbrauch zu begrenzen, werden aus IP-Adresse und E-Mail-Adresse gebildete Prüfwerte gespeichert und nach 24 Stunden bei der nächsten Nutzung gelöscht.</p>
 
   <h3>5. Aufträge und Kundenkartei</h3>
-  <p>Kommt es zu einem Auftrag, verarbeite ich außerdem Termin, Ort, Bearbeitungsstand und interne Notizen sowie die Daten, die zur Durchführung und Abrechnung nötig sind. Bestehende oder wiederkehrende Kunden nehme ich in eine interne Kundenkartei auf: Firmenname, Name der Ansprechperson, E-Mail-Adresse, Telefonnummer, Anschrift, Notiz sowie die Anzahl der Anfragen und vereinbarten Termine. Die Angaben stammen aus deinen Anfragen oder aus dem persönlichen, telefonischen oder schriftlichen Kontakt mit dir. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO und für die Pflege der Kundenbeziehung Art. 6 Abs. 1 Buchst. f DSGVO.</p>
+  <p>Kommt es zu einem Auftrag, verarbeite ich außerdem Termin, Ort, Bearbeitungs- und Zahlungsstand, Auftrags- und Rechnungsnummer, Rechnungsdatum, interne Notizen sowie die Daten, die zur Durchführung und Abrechnung nötig sind. Bestehende oder wiederkehrende Kunden nehme ich in eine interne Kundenkartei auf: Firmenname, Name der Ansprechperson, E-Mail-Adresse, Telefonnummer, Anschrift, Notiz sowie die Anzahl der Anfragen und vereinbarten Termine. Vereinbarst du einen Auftrag telefonisch, per Nachricht oder persönlich, trage ich Name, Kontaktdaten, Art des Auftrags und Termin selbst ein. Die Angaben stammen aus deinen Anfragen oder aus dem persönlichen, telefonischen oder schriftlichen Kontakt mit dir. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO und für die Pflege der Kundenbeziehung Art. 6 Abs. 1 Buchst. f DSGVO.</p>
+  <p>Setzt du im Anfrageformular den freiwilligen Haken zur Kundenakte, speichere ich deine Angaben für zukünftige Aufträge auch dann, wenn aus der Anfrage kein Auftrag entsteht (Art. 6 Abs. 1 Buchst. a DSGVO). Ich halte fest, dass und wann du eingewilligt hast. Ohne den Haken kannst du genauso anfragen. Du kannst die Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen; eine E-Mail an info@knipskopf.de genügt.</p>
 
   <h3>6. Fotos und Videos</h3>
   <p>Fotos und Videos, die ich im Auftrag erstelle, verarbeite ich zur Erfüllung des Auftrags (Art. 6 Abs. 1 Buchst. b DSGVO) oder, bei abgebildeten Personen, die nicht selbst Auftraggeber sind, auf Grundlage ihrer Einwilligung oder eines berechtigten Interesses. Auf dieser Website oder zu Werbezwecken zeige ich erkennbare Personen nur mit ihrer Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO, § 22 KunstUrhG), bei Kindern mit Einwilligung der Sorgeberechtigten, soweit nicht eine gesetzliche Ausnahme greift. Du kannst eine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen; eine E-Mail an info@knipskopf.de genügt.</p>
@@ -1030,7 +1195,7 @@ button.row:hover{border-color:var(--gold)}
   <p>Bei Cloudflare können Daten in den USA verarbeitet werden. Grundlage ist der Angemessenheitsbeschluss der EU-Kommission zum EU-U.S. Data Privacy Framework (Art. 45 DSGVO), nach dem Cloudflare zertifiziert ist. Ergänzend sieht der Vertrag mit Cloudflare Standardvertragsklauseln der EU-Kommission vor (Art. 46 DSGVO). Eine Kopie bekommst du auf Anfrage.</p>
 
   <h3>10. Speicherdauer</h3>
-  <p>Anfragen, aus denen kein Auftrag entsteht, lösche ich <mark>spätestens 6 Monate nach dem letzten Kontakt</mark>. Daten zu Aufträgen und Kunden speichere ich, solange die Geschäftsbeziehung besteht und danach bis zum Ablauf möglicher Ansprüche. Gesetzliche Aufbewahrungsfristen gehen vor, insbesondere 6 Jahre für Geschäftsbriefe und 8 Jahre für Buchungsbelege (§ 147 AO, § 257 HGB). Benutzerkonten werden gelöscht, wenn die Mitarbeit endet; Einträge im Änderungsverlauf bleiben bis zur Löschung des jeweiligen Vorgangs bestehen. Fotos und Videos aus Aufträgen: <mark>[Aufbewahrungsdauer festlegen]</mark>.</p>
+  <p>Anfragen, aus denen kein Auftrag entsteht, lösche ich <mark>spätestens 6 Monate nach dem letzten Kontakt</mark>, es sei denn, du hast in die Kundenakte eingewilligt; dann speichere ich die Angaben bis zu deinem Widerruf. Daten zu Aufträgen und Kunden speichere ich, solange die Geschäftsbeziehung besteht und danach bis zum Ablauf möglicher Ansprüche. Gesetzliche Aufbewahrungsfristen gehen vor, insbesondere 6 Jahre für Geschäftsbriefe und 8 Jahre für Buchungsbelege (§ 147 AO, § 257 HGB). Benutzerkonten werden gelöscht, wenn die Mitarbeit endet; Einträge im Änderungsverlauf bleiben bis zur Löschung des jeweiligen Vorgangs bestehen. Fotos und Videos aus Aufträgen: <mark>[Aufbewahrungsdauer festlegen]</mark>.</p>
 
   <h3>11. Kontakt per E-Mail, Telefon und WhatsApp</h3>
   <p>Schreibst du mir oder rufst du an, verarbeite ich deine Angaben zur Bearbeitung deines Anliegens (Art. 6 Abs. 1 Buchst. b oder f DSGVO). WhatsApp nutze ich nur, wenn du es als Kontaktweg wählst. Anbieter im Europäischen Wirtschaftsraum ist die WhatsApp Ireland Limited; dabei werden unter anderem Telefonnummer und Kommunikationsdaten verarbeitet, auch eine Übermittlung in die USA ist möglich. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO), die du jederzeit widerrufen kannst. Näheres: whatsapp.com/legal/privacy-policy-eea</p>
@@ -1165,13 +1330,13 @@ button.row:hover{border-color:var(--gold)}
     box.scrollTop = 0;
   }));
   document.querySelectorAll("dialog.legal").forEach(box =>
-    box.addEventListener("click", e => { if (e.target === box) box.close(); }));
+    box.addEventListener("click", e => { if (e.target === box && box.id !== "detail") box.close(); }));   // "detail" fragt selbst nach
 
   // ---------- Anfrageformular ----------
   const VORSCHAU = false;   // true = nichts senden (Testansicht)
   let birdTimer;
-  // Schalter für die Anfragenannahme: zum Start auf true setzen (auch in kontakt.php)
-  const ANNAHME = false;
+  // Schalter für die Anfragenannahme: false = gesperrt (immer auch in _worker.js ändern)
+  const ANNAHME = true;
   const form = $("#anfrage-form"), hint = $("#hint"), send = $("#send"), result = $("#result");
   const VIEWS = { anfrage: "#anfrage-seite", login: "#login-seite", organisation: "#org-seite", portfolio: "#portfolio", "ueber-mich": "#ueber-mich", preise: "#preise" };
   let view = "";
@@ -1244,9 +1409,10 @@ button.row:hover{border-color:var(--gold)}
     if (!v("kategorie")) bad.push("kategorie");
     if (!art()) bad.push("kontaktart");
     if (art() === "telefon" && !v("rueckruf")) bad.push("rueckruf");
+    if (!form.elements.datenschutz.checked) bad.push("datenschutz");
     return bad;
   };
-  const paint = () => send.classList.toggle("grau", check().length > 0);
+  const paint = () => { const fehlt = check().length > 0; send.classList.toggle("grau", fehlt); if (!fehlt) hint.hidden = true; };
   ["input", "change"].forEach(t => form.addEventListener(t, paint));
   paint();
   syncArt();
@@ -1288,10 +1454,23 @@ button.row:hover{border-color:var(--gold)}
   });
   // ---------- Login und Organisation ----------
   const STATUS = { offen: "Offen", zurueckgemeldet: "Zurückgemeldet", angenommen: "Angenommen", abgelehnt: "Abgelehnt", abgeschlossen: "Abgeschlossen" };
-  const AUFTRAG = { angenommen: "Auftrag angenommen", stattgefunden: "Termin hat stattgefunden", fertig: "Auftrag vollständig abgeschlossen" };
+  const AUFTRAG = { angenommen: "Auftrag angenommen (offen)", stattgefunden: "Shooting beendet", fertig: "Abgeschlossen", abgebrochen: "Abgebrochen" };
+  const abgebrochen = a => auftragVon(a) === "abgebrochen";
   const auftragVon = a => a.status === "abgeschlossen" ? "fertig" : a.status === "angenommen" ? (a.auftrag && a.auftrag !== "fertig" ? a.auftrag : "angenommen") : "";
+  const ZAHLUNG = { "": "Noch keine Rechnung ausgestellt", rechnung: "Rechnung ausgestellt", bezahlt: "Bezahlt" };
+  const unbezahlt = a => a.status === "abgeschlossen" && a.zahlung !== "bezahlt";        // bleibt rot umrahmt sichtbar
+  const archiviert = a => a.status === "abgeschlossen" && a.zahlung === "bezahlt";
+  const FRIST_TAGE = 28;   // so lange nach dem Rechnungsdatum orange, danach rot
+  const ueberfaellig = a => {
+    if (!unbezahlt(a) || !a.rechnungsdatum) return false;
+    const frist = new Date(a.rechnungsdatum + "T12:00"); frist.setDate(frist.getDate() + FRIST_TAGE);
+    return iso(frist) <= iso(new Date());
+  };
+  const ohneRechnung = a => unbezahlt(a) && a.zahlung !== "rechnung" && !a.rechnungsdatum;   // gelb hinterlegt
+  const offenText = a => ueberfaellig(a) ? "Überfällig – 4 Wochen nach Rechnung noch nicht bezahlt" : ohneRechnung(a) ? "Noch keine Rechnung ausgestellt" : "Rechnung ausgestellt – noch nicht bezahlt";
   const zugesagt = a => a.status === "angenommen" || a.status === "abgeschlossen";
   let aufFilter = "zu-tun";
+  const nummern = a => [a.auftragsnr ? "Auftrag " + a.auftragsnr : "", a.rechnungsnr || a.rechnungsdatum ? ["Rechnung", a.rechnungsnr, a.rechnungsdatum ? "vom " + nice(a.rechnungsdatum) : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" · ");
   let user = null, csrf = "", setup = false, data = { anfragen: [], kunden: [], benutzer: [] };
   const ROLLEN = { admin: "Admin", orga: "Orga", mitarbeiter: "Mitarbeiter", leser: "Leser" };
   const INFO = { admin: "Darf alles. Löschen kann ihn nur der Hauptadmin.", orga: "Darf alles außer Konten löschen und Admins anlegen.",
@@ -1312,15 +1491,20 @@ button.row:hover{border-color:var(--gold)}
   }
   function demoSave(body) {
     const a = demo.anfragen.find(x => x.id === body.id), alt = auftragVon(a);
+    body = { datum: a.datum, von: a.von, bis: a.bis, ort: a.ort, notiz: a.notiz, ...body };
     let { status, auftrag: wunsch } = body;
     if (status === "angenommen") { if (wunsch === "fertig" && a.status !== "abgeschlossen") status = "abgeschlossen"; else wunsch = wunsch && wunsch !== "fertig" ? wunsch : (alt && alt !== "fertig" ? alt : "angenommen"); }
     else if (status === "abgeschlossen" && a.status === "abgeschlossen" && wunsch && wunsch !== "fertig") status = "angenommen";
     if (status === "abgeschlossen") wunsch = "fertig"; else if (status !== "angenommen") wunsch = "";
-    body = { ...body, status, auftrag: wunsch };
+    body = { ...body, status, auftrag: wunsch, zahlung: status !== "abgeschlossen" ? "" : (body.zahlung ?? a.zahlung ?? "") };
     const was = [], diff = f => (a[f] || "") !== body[f], wann = new Date().toISOString();
     if (diff("status")) { was.push("Status: " + STATUS[a.status] + " → " + STATUS[body.status]); a.status_von = demo.user.name; a.status_am = wann; }
     if (["datum", "von", "bis", "ort"].some(diff)) was.push("Termin: " + ([nice(body.datum), body.von + (body.bis ? "–" + body.bis : ""), body.ort].filter(Boolean).join(", ") || "entfernt"));
     if (alt !== body.auftrag) was.push("Auftrag: " + (alt ? AUFTRAG[alt] + " → " : "") + (AUFTRAG[body.auftrag] || "entfernt"));
+    if ("auftragsnr" in body && diff("auftragsnr")) was.push("Auftragsnummer: " + (body.auftragsnr || "entfernt"));
+    if ("rechnungsnr" in body && diff("rechnungsnr")) was.push("Rechnungsnummer: " + (body.rechnungsnr || "entfernt"));
+    if ("rechnungsdatum" in body && diff("rechnungsdatum")) was.push("Rechnungsdatum: " + (nice(body.rechnungsdatum) || "entfernt"));
+    if (diff("zahlung")) was.push("Zahlung: " + ZAHLUNG[body.zahlung]);
     if (diff("notiz")) was.push("Notiz geändert");
     if (was.length) a.verlauf = [...a.verlauf, { wer: demo.user.name, wann, was: was.join(" · ") }];
     Object.assign(a, body);
@@ -1346,8 +1530,8 @@ button.row:hover{border-color:var(--gold)}
     if (a) { a.kunde = k.id; a.verlauf = [...a.verlauf, { wer: demo.user.name, wann, was: "In die Kundenkartei aufgenommen" }]; }
   }
   function demoAnfrage() {
-    const f = new FormData(form), txt = s => form.elements[s].selectedOptions ? form.elements[s].selectedOptions[0].textContent : "";
-    demo.anfragen.push(demoEntry({ vorname: f.get("vorname"), name: f.get("name"), email: f.get("email"), telefon: f.get("telefon"), kategorie: txt("kategorie"),
+    const f = new FormData(form), akte = f.get("kundenakte") === "ja", txt = s => form.elements[s].selectedOptions ? form.elements[s].selectedOptions[0].textContent : "";
+    demo.anfragen.push(demoEntry({ kundenakte: akte, kundenakte_am: akte ? new Date().toISOString() : "", vorname: f.get("vorname"), name: f.get("name"), email: f.get("email"), telefon: f.get("telefon"), kategorie: txt("kategorie"),
       kontaktart: { mail: "E-Mail", telefon: "Telefonisch", whatsapp: "WhatsApp" }[f.get("kontaktart")], rueckruf: f.get("kontaktart") === "telefon" ? txt("rueckruf") : "", nachricht: f.get("nachricht") }));
   }
   function demoApi(action, body) {
@@ -1355,9 +1539,16 @@ button.row:hover{border-color:var(--gold)}
     if (action === "logout") demo.user = null;
     if (action === "benutzer-rolle") demo.benutzer = demo.benutzer.map(b => b.name === body.name ? { ...b, rolle: body.rolle } : b);
     if (action === "daten") return { anfragen: demo.anfragen.map(a => ({ ...a })), kunden: demo.kunden.map(k => ({ ...k })), benutzer: ["admin", "orga"].includes(demo.user.rolle) ? demo.benutzer : [] };
+    if (action === "gelesen") demo.anfragen.filter(a => a.id === body.id).forEach(a => a.gelesen = [...(a.gelesen || []), demo.user.name]);
     if (action === "kunde-speichern") demoKunde(body);
     if (action === "kunde-weg") demo.kunden = demo.kunden.filter(k => k.id !== body.id);
     if (action === "speichern") demoSave(body);
+    if (action === "auftrag-neu") {
+      const { nachname, kategorie, kontaktart, ...rest } = body, wann = new Date().toISOString();
+      demo.anfragen.push(demoEntry({ ...rest, name: nachname.trim(), manuell: true, status: "angenommen", auftrag: "angenommen", status_von: demo.user.name, status_am: wann,
+        kategorie: $("#nkat").selectedOptions[0].textContent, kontaktart: $("#nart").selectedOptions[0].textContent,
+        verlauf: [{ wer: demo.user.name, wann, was: "Auftrag selbst angelegt" }] }));
+    }
     if (action === "anfrage-weg") demo.anfragen = demo.anfragen.filter(a => a.id !== body.id);
     if (action === "benutzer-neu") demo.benutzer.push({ name: body.name, rolle: body.rolle });
     if (action === "benutzer-weg") demo.benutzer = demo.benutzer.filter(b => b.name !== body.name);
@@ -1384,9 +1575,14 @@ button.row:hover{border-color:var(--gold)}
       data = { anfragen: [], kunden: [], benutzer: [] };
       if ($("#detail").open) $("#detail").close();
       if ($("#kunde").open) $("#kunde").close();
+      if ($("#neu").open) $("#neu").close();
+      if ($("#frage").open) $("#frage").close();
+      $("#n-form").reset();
+      $("#anf-nein").open = false;
       $("#k-form").reset(); $("#k-suche").value = "";
-      ["#list", "#auftraege", "#auf-filter", "#agenda", "#users", "#calgrid", "#d-info", "#d-log", "#activity", "#who-filter", "#kunden", "#k-info", "#k-anfragen"].forEach(sel => $(sel).replaceChildren());
+      ["#neu-zahl", "#d-speichern", "#d-notiz", "#list", "#anf-nein-liste", "#d-stand", "#d-termin", "#archiv-liste", "#auf-weg-liste", "#auftraege", "#auf-filter", "#agenda", "#users", "#calgrid", "#d-info", "#d-log", "#activity", "#who-filter", "#kunden", "#k-info", "#k-anfragen"].forEach(sel => $(sel).replaceChildren());
       person = "alle"; filter = "alle"; aufFilter = "zu-tun";
+      $("#auf-suche").value = ""; $("#archiv").open = false; $("#auf-weg").open = false;
       showTab("anfragen");
     }
   }
@@ -1415,10 +1611,14 @@ button.row:hover{border-color:var(--gold)}
     document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tab === name));
     ["anfragen", "kalender", "auftraege", "kunden", "aktivitaet", "konten"].forEach(n => $("#tab-" + n).hidden = n !== name);
   }
+  // Neu = offene Anfrage, die das angemeldete Konto noch nie geöffnet hat
+  const ungelesen = a => !!user && !a.manuell && a.status === "offen" && !(a.gelesen || []).includes(user.name);
   function entryRow(a, sub) {
-    const b = el("button", "row"); b.type = "button";
+    const b = el("button", ungelesen(a) ? "row neu" : "row"); b.type = "button";
+    if (ungelesen(a)) b.title = "Neue Anfrage";
     const left = el("span"); left.append(el("strong", "", a.vorname + " " + a.name), el("small", "", sub));
     if (a.status_von) left.append(el("small", "by", (a.status === "offen" ? "Wieder geöffnet" : STATUS[a.status]) + " von " + a.status_von + " am " + stamp(a.status_am)));
+    if (unbezahlt(a)) { b.classList.add("unbezahlt"); b.classList.toggle("ueberfaellig", ueberfaellig(a)); b.classList.toggle("ohne-rechnung", ohneRechnung(a)); left.append(el("small", "zahlhinweis", offenText(a))); }
     b.append(left, el("span", "badge " + a.status, STATUS[a.status]));
     b.addEventListener("click", () => openDetail(a));
     return b;
@@ -1431,9 +1631,9 @@ button.row:hover{border-color:var(--gold)}
   const titel = k => k.firma || k.name;
   const anzahl = (n, eins, viele) => n + " " + (n === 1 ? eins : viele);
   function zahlen(k) {
-    const liste = anfragenVon(k), termine = liste.filter(zugesagt).length;
+    const liste = anfragenVon(k), termine = liste.filter(zugesagt).length, anfragen = liste.filter(a => !a.manuell).length;
     const box = el("span", "zahlen");
-    box.append(el("span", "badge", anzahl(liste.length, "Anfrage", "Anfragen")), el("span", "badge" + (termine ? " an" : ""), anzahl(termine, "Termin", "Termine")));
+    box.append(el("span", "badge", anzahl(anfragen, "Anfrage", "Anfragen")), el("span", "badge" + (termine ? " an" : ""), anzahl(termine, "Termin", "Termine")));
     return box;
   }
   function renderKunden() {
@@ -1494,28 +1694,66 @@ button.row:hover{border-color:var(--gold)}
   }));
   kdialog.addEventListener("click", e => { if (e.target === kdialog) kdialog.close(); });
 
-  // Aufträge: alles, was angenommen oder abgeschlossen ist; ältester Termin zuerst
+  // Aufträge: offene oben, abgeschlossene im Archiv darunter
+  function auftragZeile(a) {
+    const b = el("button", "row"); b.type = "button";
+    const left = el("span"), stand = auftragVon(a);
+    left.append(el("strong", "", a.vorname + " " + a.name), el("small", "", a.kategorie + (a.manuell ? " · selbst angelegt" : "")),
+      el("small", "", (a.datum ? nice(a.datum) + (a.von ? " · " + a.von + (a.bis ? "–" + a.bis : "") + " Uhr" : "") : "Noch kein Tag festgelegt") + (a.ort ? " · " + a.ort : "")),
+      el("small", "nr", nummern(a) || "Noch keine Auftrags-/Rechnungsnummer"));
+    // Hinweis, wenn der Termin vorbei ist, aber noch nicht weitergesetzt wurde
+    if (stand === "angenommen" && a.datum && a.datum < iso(new Date())) left.append(el("small", "by", "Termin ist vorbei – Status prüfen"));
+    if (unbezahlt(a)) { b.classList.add("unbezahlt"); b.classList.toggle("ueberfaellig", ueberfaellig(a)); b.classList.toggle("ohne-rechnung", ohneRechnung(a)); left.append(el("small", "zahlhinweis", offenText(a))); }
+    b.append(left, el("span", "badge a-" + stand, AUFTRAG[stand]));
+    b.addEventListener("click", () => openDetail(a));
+    return b;
+  }
   function renderAuftraege() {
-    const alle = data.anfragen.filter(zugesagt);
-    const passt = (a, k) => k === "alle" || (k === "zu-tun" ? auftragVon(a) !== "fertig" : auftragVon(a) === k);
-    $("#auf-filter").replaceChildren(...[["zu-tun", "Zu erledigen"], ...Object.entries(AUFTRAG), ["alle", "Alle"]].map(([k, text]) => {
-      const b = el("button", "chip", text + " (" + alle.filter(a => passt(a, k)).length + ")");
+    $("#n-auf").hidden = !verwaltet();
+    const q = $("#auf-suche").value.trim().toLowerCase();
+    const alle = data.anfragen.filter(zugesagt).filter(a => !q || [a.vorname + " " + a.name, a.email, a.kategorie, a.ort, a.auftragsnr, a.rechnungsnr, nice(a.datum), nice(a.rechnungsdatum)].join(" ").toLowerCase().includes(q));
+    const offen = alle.filter(a => !archiviert(a) && !abgebrochen(a)), fertig = alle.filter(archiviert), weg = alle.filter(abgebrochen);
+    const passt = (a, k) => k === "zu-tun" || (k === "unbezahlt" ? unbezahlt(a) : auftragVon(a) === k);
+    $("#auf-filter").replaceChildren(...[["zu-tun", "Zu erledigen"], ["angenommen", AUFTRAG.angenommen], ["stattgefunden", AUFTRAG.stattgefunden], ["unbezahlt", "Zahlung offen"]].map(([k, text]) => {
+      const b = el("button", "chip", text + " (" + offen.filter(a => passt(a, k)).length + ")");
       b.type = "button"; b.setAttribute("aria-pressed", k === aufFilter);
       b.addEventListener("click", () => { aufFilter = k; render(); });
       return b;
     }));
-    const liste = alle.filter(a => passt(a, aufFilter)).sort((a, b) => ((a.datum || "9999") + a.von).localeCompare((b.datum || "9999") + b.von));
-    $("#auftraege").replaceChildren(...(liste.length ? liste.map(a => {
-      const b = el("button", "row"); b.type = "button";
-      const left = el("span"), stand = auftragVon(a);
-      left.append(el("strong", "", a.vorname + " " + a.name), el("small", "", a.kategorie),
-        el("small", "", (a.datum ? nice(a.datum) + (a.von ? " · " + a.von + (a.bis ? "–" + a.bis : "") + " Uhr" : "") : "Noch kein Tag festgelegt") + (a.ort ? " · " + a.ort : "")));
-      // Hinweis, wenn der Termin vorbei ist, aber noch nicht weitergesetzt wurde
-      if (stand === "angenommen" && a.datum && a.datum < iso(new Date())) left.append(el("small", "by", "Termin ist vorbei – Status prüfen"));
-      b.append(left, el("span", "badge a-" + stand, AUFTRAG[stand]));
-      b.addEventListener("click", () => openDetail(a));
+    const termin = a => (a.datum || "9999") + a.von;
+    const liste = offen.filter(a => passt(a, aufFilter)).sort((a, b) => termin(a).localeCompare(termin(b)));
+    $("#auftraege").replaceChildren(...(liste.length ? liste.map(auftragZeile) : [el("p", "empty", q ? "Kein offener Auftrag gefunden." : "Keine offenen Aufträge in dieser Ansicht.")]));
+    $("#archiv-titel").textContent = "Archiv: bezahlte Aufträge (" + fertig.length + ")";
+    fertig.sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
+    $("#archiv-liste").replaceChildren(...(fertig.length ? fertig.map(auftragZeile) : [el("p", "empty", q ? "Nichts im Archiv gefunden." : "Das Archiv ist noch leer.")]));
+    $("#auf-weg-titel").textContent = "Abgebrochen (" + weg.length + ")";
+    weg.sort((a, b) => (b.status_am || "").localeCompare(a.status_am || ""));
+    $("#auf-weg-liste").replaceChildren(...(weg.length ? weg.map(auftragZeile) : [el("p", "empty", q ? "Hier nichts gefunden." : "Dieser Ordner ist leer.")]));
+  }
+  // Beim Suchen das Archiv aufklappen, wenn dort etwas passt
+  $("#auf-suche").addEventListener("input", e => {
+    renderAuftraege();
+    $("#archiv").open = !!e.target.value.trim() && !!$("#archiv-liste .row");
+    $("#auf-weg").open = !!e.target.value.trim() && !!$("#auf-weg-liste .row");
+  });
+
+  // Anfragen: nur, was noch kein Auftrag ist. Angenommene und abgeschlossene stehen ausschließlich unter "Aufträge".
+  function renderAnfragen() {
+    const alle = data.anfragen.filter(a => !zugesagt(a)).sort((a, b) => b.eingang.localeCompare(a.eingang));
+    const laufend = alle.filter(a => a.status !== "abgelehnt");
+    const zeile = a => entryRow(a, a.kategorie + " · eingegangen " + new Date(a.eingang).toLocaleDateString("de-DE"));
+    const fuellen = (ziel, liste, leer) => $(ziel).replaceChildren(...(liste.length ? liste.map(zeile) : [el("p", "empty", leer)]));
+    $("#status-filter").replaceChildren(...["alle", "offen", "zurueckgemeldet"].map(k => {
+      const n = laufend.filter(a => k === "alle" || a.status === k).length;
+      const b = el("button", "chip", (k === "alle" ? "Aktuell" : STATUS[k]) + " (" + n + ")");
+      b.type = "button"; b.setAttribute("aria-pressed", k === filter);
+      b.addEventListener("click", () => { filter = k; render(); });
       return b;
-    }) : [el("p", "empty", "Keine Aufträge in dieser Ansicht.")]));
+    }));
+    fuellen("#list", laufend.filter(a => filter === "alle" || a.status === filter), "Keine Anfragen in dieser Ansicht.");
+    const nein = alle.filter(a => a.status === "abgelehnt").sort((a, b) => (b.status_am || "").localeCompare(a.status_am || ""));
+    $("#anf-nein-titel").textContent = "Abgelehnt (" + nein.length + ")";
+    fuellen("#anf-nein-liste", nein, "Dieser Ordner ist leer.");
   }
 
   function render() {
@@ -1530,17 +1768,12 @@ button.row:hover{border-color:var(--gold)}
     $("#urole-info").textContent = INFO[auswahl.value];
     renderKunden();
 
-    $("#status-filter").replaceChildren(...["alle", ...Object.keys(STATUS)].map(k => {
-      const n = data.anfragen.filter(a => k === "alle" || a.status === k).length;
-      const b = el("button", "chip", (k === "alle" ? "Alle" : STATUS[k]) + " (" + n + ")");
-      b.type = "button"; b.setAttribute("aria-pressed", k === filter);
-      b.addEventListener("click", () => { filter = k; render(); });
-      return b;
-    }));
-    const rows = data.anfragen.filter(a => filter === "alle" || a.status === filter).sort((a, b) => b.eingang.localeCompare(a.eingang));
-    $("#list").replaceChildren(...(rows.length ? rows.map(a => entryRow(a, a.kategorie + " · eingegangen " + new Date(a.eingang).toLocaleDateString("de-DE"))) : [el("p", "empty", "Keine Anfragen in dieser Ansicht.")]));
+    renderAnfragen();
+    const neue = data.anfragen.filter(ungelesen).length, punkt = $("#neu-zahl");
+    punkt.hidden = !neue; punkt.textContent = neue > 99 ? "99+" : neue;
+    punkt.setAttribute("aria-label", anzahl(neue, "neue Anfrage", "neue Anfragen"));
 
-    const booked = data.anfragen.filter(a => zugesagt(a) && a.datum).sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+    const booked = data.anfragen.filter(a => zugesagt(a) && !abgebrochen(a) && a.datum).sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
     const y = month.getFullYear(), m = month.getMonth();
     $("#m-title").textContent = month.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
     const cells = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(d => el("b", "", d));
@@ -1559,7 +1792,7 @@ button.row:hover{border-color:var(--gold)}
     const agenda = booked.filter(a => day ? a.datum === day : a.status === "angenommen" && a.datum >= iso(new Date()));
     $("#agenda-title").textContent = day ? "Termine am " + nice(day) : "Kommende Termine";
     const items = agenda.map(a => entryRow(a, when(a)));
-    const undated = data.anfragen.filter(a => a.status === "angenommen" && !a.datum);
+    const undated = data.anfragen.filter(a => a.status === "angenommen" && !abgebrochen(a) && !a.datum);
     if (!day) items.push(...undated.map(a => entryRow(a, "Angenommen, aber noch ohne Tag")));
     $("#agenda").replaceChildren(...(items.length ? items : [el("p", "empty", "Keine Termine.")]));
 
@@ -1625,66 +1858,290 @@ button.row:hover{border-color:var(--gold)}
   }
   $("#urole").addEventListener("change", e => $("#urole-info").textContent = INFO[e.target.value]);
   $("#d-kunde").addEventListener("click", () => {
-    const a = current, k = kundeVon(a);
-    detail.close();
-    if (k) openKunde(k); else openKunde(null, a);
+    schliessen(() => { const a = current, k = kundeVon(a); if (k) openKunde(k); else openKunde(null, a); });
   });
   const detail = $("#detail"), dform = $("#d-form");
+  // Ansicht: Was noch nie eingetragen wurde (Termin, Auftragsnummer, Notiz) und der Abschluss mit Zahlung
+  // lassen sich direkt hier erfassen. Alles bereits Gespeicherte ändert man nur über "Bearbeiten".
+  // Bei "Rechnung ausgestellt" das heutige Datum vorschlagen (änderbar). Ein unveränderter Vorschlag
+  // verschwindet wieder, wenn die Auswahl zurückgenommen wird.
+  function heuteVorschlagen(zahlung, feld) {
+    const heute = iso(new Date());
+    if (zahlung === "rechnung" && !feld.value) { feld.value = heute; feld.dataset.vorschlag = heute; }
+    else if (zahlung === "" && feld.value && feld.value === feld.dataset.vorschlag) feld.value = "";
+    if (zahlung !== "rechnung") delete feld.dataset.vorschlag;
+  }
+  let ansicht = { geaendert: () => false, speichern: async () => true };
+  function zeigeAnsicht(a) {
+    const stand = auftragVon(a), darf = user.rolle !== "leser";
+    const box = $("#d-stand"), termin = $("#d-termin"), notiz = $("#d-notiz"), leiste = $("#d-speichern");
+    const zeile = (name, kind) => { const p = el("div", "stand"); p.append(el("span", "", name), kind); return p; };
+    const plakette = (cls, text) => el("span", "badge " + cls, text);
+    const wahl = (id, name, eintraege, wert) => {
+      const x = el("select"); x.id = id; x.setAttribute("aria-label", name);
+      eintraege.forEach(([k, v]) => x.add(new Option(v, k)));
+      x.value = wert;
+      return x;
+    };
+    const felder = {};   // Eingabefelder, die gerade angeboten werden können
+    const feld = (n, text, typ, max) => {
+      const f = el("div", "field"), l = el("label", "", text), i = el(typ === "textarea" ? "textarea" : "input");
+      i.id = l.htmlFor = "s-" + n; if (typ !== "textarea") i.type = typ; else i.rows = 3;
+      if (max) i.maxLength = max;
+      i.value = a[n] || ""; i.autocomplete = "off";
+      i.addEventListener("input", () => nachziehen());
+      felder[n] = { i, f, offen: () => true };
+      f.append(l, i);
+      return f;
+    };
+    const frei = a.status === "offen" || a.status === "zurueckgemeldet";     // noch nicht entschieden
+    const anfrage = wahl("s-status", "Anfragestatus", Object.entries(STATUS), a.status);
+    const auftrag = wahl("s-auftrag", "Auftragsstatus", Object.entries(AUFTRAG), stand || "angenommen");
+    const keiner = plakette("", "Noch kein Auftrag");
+    const zugesagtNun = () => anfrage.value === "angenommen" || anfrage.value === "abgeschlossen";
+    const anfrageTeil = darf && frei ? anfrage : plakette(a.status, STATUS[a.status]);
+    const auftragTeil = el("span");
+    if (darf && (frei || a.status === "angenommen")) auftragTeil.append(auftrag, keiner);
+    else auftragTeil.append(plakette(stand ? "a-" + stand : "", stand ? AUFTRAG[stand] : "Noch kein Auftrag"));
+    box.replaceChildren(zeile("Anfragestatus", anfrageTeil), zeile("Auftragsstatus", auftragTeil));
+
+    // Auftragsnummer: beim ersten Mal eintragen, danach nur anzeigen
+    const nrText = el("p", "", a.auftragsnr ? "Auftragsnummer: " + a.auftragsnr : "Noch keine Auftragsnummer");
+    const reText = el("p", "", a.rechnungsnr ? "Rechnungsnummer: " + a.rechnungsnr : "Noch keine Rechnungsnummer");
+    const rdText = el("p", "", a.rechnungsdatum ? "Rechnung ausgestellt am: " + nice(a.rechnungsdatum) : "Noch kein Rechnungsdatum");
+    box.append(nrText, reText, rdText);
+    // Abschluss: Zahlung wählen und Rechnungsnummer eintragen, bis der Auftrag bezahlt ist
+    const zahlung = wahl("s-zahlung", "Zahlung", Object.entries(ZAHLUNG), a.zahlung || "");
+    const abschluss = el("div", "abschluss");
+    abschluss.append(zeile("Zahlung", zahlung));
+    const zahlText = el("p", "", "Zahlung: " + ZAHLUNG[a.zahlung || ""]);
+    box.append(abschluss, zahlText);
+    if (unbezahlt(a)) box.prepend(el("p", "zahlhinweis", offenText(a)));
+
+    const anzeigeTermin = [...termin.children].slice(1), anzeigeNotiz = [...notiz.children].slice(1);
+    const eingabeTermin = el("div", "stack erst"), reihe = el("div", "termin");
+    reihe.append(feld("datum", "Tag", "date"), feld("von", "Von", "time"), feld("bis", "Bis", "time"));
+    eingabeTermin.append(reihe, feld("ort", "Standort", "text", 200));
+    const eingabeNotiz = el("div", "stack erst"); eingabeNotiz.append(feld("notiz", "Notiz eintragen", "textarea", 2000));
+    const eingabeNr = feld("auftragsnr", "Auftragsnummer", "text", 40);
+    const eingabeRe = feld("rechnungsnr", "Rechnungsnummer", "text", 40);
+    const eingabeRd = feld("rechnungsdatum", "Rechnung ausgestellt am", "date");
+    if (darf) {
+      box.insertBefore(eingabeNr, nrText); abschluss.append(eingabeRe, eingabeRd);
+      termin.append(eingabeTermin); notiz.append(eingabeNotiz);
+    }
+    const terminOffen = () => darf && !a.datum && anfrage.value === "angenommen" && auftrag.value !== "abgebrochen";
+    const notizOffen = () => darf && !a.notiz && anfrage.value === "angenommen";
+    const nrOffen = () => darf && !a.auftragsnr && zugesagtNun() && !archiviert(a) && auftrag.value !== "abgebrochen";
+    const abschlussOffen = () => darf && anfrage.value === "abgeschlossen" && !archiviert(a);
+    const reOffen = () => abschlussOffen() && !a.rechnungsnr;
+    for (const n of ["datum", "von", "bis", "ort"]) felder[n].offen = terminOffen;
+    const rdOffen = () => abschlussOffen() && !a.rechnungsdatum;
+    felder.notiz.offen = notizOffen; felder.auftragsnr.offen = nrOffen; felder.rechnungsnr.offen = reOffen; felder.rechnungsdatum.offen = rdOffen;
+
+    const statusNeu = () => !(anfrage.value === a.status && (!zugesagtNun() || auftrag.value === (stand || "angenommen")));
+    const zahlungNeu = () => abschlussOffen() && zahlung.value !== (a.zahlung || "");
+    const neueFelder = () => Object.entries(felder).filter(([n, x]) => x.offen() && x.i.value.trim() !== (a[n] || ""));
+    const geaendert = () => darf && (statusNeu() || zahlungNeu() || neueFelder().length > 0);
+
+    const ok = el("button", "btn btn-gold", "Speichern"), fehler = el("p", "form-hint");
+    ok.type = "button"; ok.id = "s-ok"; fehler.id = "s-error"; fehler.setAttribute("role", "alert"); fehler.hidden = true;
+    leiste.replaceChildren(fehler, ok);
+
+    function nachziehen() {
+      auftrag.hidden = !zugesagtNun(); keiner.hidden = !auftrag.hidden;
+      anfrage.className = anfrage.value; auftrag.className = "a-" + auftrag.value;
+      eingabeTermin.hidden = !terminOffen(); anzeigeTermin.forEach(x => x.hidden = terminOffen());
+      eingabeNotiz.hidden = !notizOffen(); anzeigeNotiz.forEach(x => x.hidden = notizOffen());
+      eingabeNr.hidden = !nrOffen(); nrText.hidden = nrOffen() || !zugesagt(a);
+      abschluss.hidden = !abschlussOffen(); eingabeRe.hidden = !reOffen();
+      reText.hidden = reOffen() || !zugesagt(a);
+      eingabeRd.hidden = !rdOffen(); rdText.hidden = rdOffen() || !zugesagt(a) || (!a.rechnungsdatum && a.status !== "abgeschlossen");
+      zahlText.hidden = abschlussOffen() || a.status !== "abgeschlossen";
+      box.classList.toggle("unbezahlt", unbezahlt(a)); box.classList.toggle("ueberfaellig", ueberfaellig(a)); box.classList.toggle("ohne-rechnung", ohneRechnung(a));
+      leiste.hidden = !geaendert();
+    }
+    anfrage.addEventListener("change", () => {
+      if (anfrage.value === "abgeschlossen") auftrag.value = "fertig"; else if (auftrag.value === "fertig") auftrag.value = "angenommen";
+      nachziehen();
+    });
+    auftrag.addEventListener("change", () => { anfrage.value = auftrag.value === "fertig" ? "abgeschlossen" : "angenommen"; nachziehen(); });
+    zahlung.addEventListener("change", () => { heuteVorschlagen(zahlung.value, felder.rechnungsdatum.i); nachziehen(); });
+
+    async function speichern() {
+      ok.disabled = true; fehler.hidden = true;
+      try {
+        const body = { id: a.id, status: anfrage.value, auftrag: zugesagtNun() ? auftrag.value : "" };
+        neueFelder().forEach(([n, x]) => body[n] = x.i.value.trim());
+        if (abschlussOffen()) body.zahlung = zahlung.value;
+        await api("speichern", body);
+        if (body.datum) month = new Date(body.datum + "T12:00");
+        await nachSpeichern();
+        return true;
+      } catch (err) { ok.disabled = false; leiste.hidden = false; fail(fehler, err); return false; }
+    }
+    ok.addEventListener("click", speichern);
+    ansicht = { geaendert, speichern, werte: () => ({ status: anfrage.value, auftrag: auftrag.value, zahlung: zahlung.value, felder: neueFelder() }) };
+    nachziehen();
+  }
+  // Nach dem Speichern schließt sich die Übersicht von selbst, die Listen sind schon neu geladen
+  async function nachSpeichern() {
+    const id = current.id, warAuftrag = zugesagt(current);
+    await load();
+    if (detail.open) detail.close();
+    const neu = data.anfragen.find(a => a.id === id);
+    const gewandert = !warAuftrag && neu && zugesagt(neu);
+    say(VORSCHAU ? "Testansicht: nur vorübergehend gespeichert." : gewandert ? "Gespeichert – jetzt unter Aufträge." : "Gespeichert.");
+  }
   Object.entries(STATUS).forEach(([k, v]) => $("#dstatus").add(new Option(v, k)));
   Object.entries(AUFTRAG).forEach(([k, v]) => $("#dauftrag").add(new Option(v, k)));
+  Object.entries(ZAHLUNG).forEach(([k, v]) => $("#dzahlung").add(new Option(v, k)));
+  $("#dzahlung").addEventListener("change", e => heuteVorschlagen(e.target.value, $("#drdatum")));
+  const FORMFELDER = ["status", "auftrag", "datum", "von", "bis", "ort", "notiz", "auftragsnr", "rechnungsnr", "rechnungsdatum", "zahlung"];
+  const formWerte = () => JSON.stringify(FORMFELDER.map(n => dform.elements[n].value));
+  let start = "";
   // Status und Auftragsstatus im Formular gegenseitig nachziehen
   $("#dstatus").addEventListener("change", e => {
     const s = e.target.value, auf = $("#dauftrag");
-    $("#f-auftrag").hidden = s !== "angenommen" && s !== "abgeschlossen";
+    $("#f-auftrag").hidden = $("#f-nummern").hidden = s !== "angenommen" && s !== "abgeschlossen";
+    $("#f-zahlung").hidden = s !== "abgeschlossen";
     if (s === "abgeschlossen") auf.value = "fertig"; else if (auf.value === "fertig" || !auf.value) auf.value = "angenommen";
   });
-  $("#dauftrag").addEventListener("change", e => $("#dstatus").value = e.target.value === "fertig" ? "abgeschlossen" : "angenommen");
+  $("#dauftrag").addEventListener("change", e => {
+    $("#dstatus").value = e.target.value === "fertig" ? "abgeschlossen" : "angenommen";
+    $("#f-zahlung").hidden = e.target.value !== "fertig";
+  });
   function openDetail(a) {
     current = a;
+    if (ungelesen(a)) {
+      a.gelesen = [...(a.gelesen || []), user.name];
+      api("gelesen", { id: a.id }).catch(() => {});   // klappt es nicht, erscheint sie beim nächsten Laden wieder als neu
+      render();
+    }
     $("#d-title").textContent = a.vorname + " " + a.name;
-    const info = [["Eingang", new Date(a.eingang).toLocaleString("de-DE")], ["Vorname", a.vorname], ["Name", a.name], ["E-Mail", a.email], ["Telefon", a.telefon || "nicht angegeben"], ["Kategorie", a.kategorie], ["Kontakt per", a.kontaktart], ["Rückrufzeit", a.rueckruf], ["Nachricht", a.nachricht || "keine"]];
+    const info = [[a.manuell ? "Angelegt" : "Eingang", new Date(a.eingang).toLocaleString("de-DE")], ["Vorname", a.vorname], ["Name", a.name], ["E-Mail", a.email], ["Telefon", a.telefon || "nicht angegeben"], ["Kategorie", a.kategorie], [a.manuell ? "Vereinbart" : "Kontakt per", a.kontaktart], ["Rückrufzeit", a.rueckruf], ["Nachricht", a.manuell ? "" : a.nachricht || "keine"]];
     $("#d-info").replaceChildren(...info.filter(x => x[1]).flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
+    // Einwilligung zur Kundenakte (nur bei Anfragen aus dem Formular)
+    if (!a.manuell) {
+      const wert = el("dd"); wert.append(el("span", "badge " + (a.kundenakte ? "angenommen" : "abgelehnt"), a.kundenakte ? "Eingewilligt" : "Nicht eingewilligt"));
+      if (a.kundenakte && a.kundenakte_am) wert.append(el("small", "wann", "am " + stamp(a.kundenakte_am)));
+      $("#d-info").append(el("dt", "", "Kundenakte"), wert);
+    }
+    $("#d-verlauf").open = false;
+    $("#d-verlauf-titel").textContent = "Verlauf (" + (a.verlauf || []).length + ")";
     const steps = [...(a.verlauf || [])].reverse().map(v => {
       const li = el("li", "", v.was); li.append(el("small", "", v.wer + " · " + stamp(v.wann))); return li;
     });
     $("#d-log").replaceChildren(...(steps.length ? steps : [el("li", "", "Noch nicht bearbeitet.")]));
     ["status", "datum", "von", "bis", "ort", "notiz"].forEach(n => dform.elements[n].value = a[n] || "");
     dform.elements.auftrag.value = auftragVon(a) || "angenommen";
-    $("#f-auftrag").hidden = !zugesagt(a);
+    $("#f-auftrag").hidden = $("#f-nummern").hidden = !zugesagt(a);
+    ["auftragsnr", "rechnungsnr", "rechnungsdatum", "zahlung"].forEach(n => dform.elements[n].value = a[n] || "");
+    $("#f-zahlung").hidden = a.status !== "abgeschlossen";
+    delete $("#drdatum").dataset.vorschlag;
+    start = formWerte();
     $("#d-error").hidden = true;
     const k = kundeVon(a), knopf = $("#d-kunde");
-    knopf.hidden = !k && !verwaltet();
-    knopf.textContent = k ? "In der Kartei: " + titel(k) + " ansehen" : "+ Als Kunde in die Kartei";
-    // Leser sehen nur: Termin als Text statt Formular
-    dform.hidden = user.rolle === "leser";
-    if (dform.hidden) {
-      const nur = [["Status", STATUS[a.status]], ["Auftrag", AUFTRAG[auftragVon(a)]], ["Termin", [nice(a.datum), a.von + (a.bis ? "–" + a.bis : ""), a.ort].filter(Boolean).join(", ")], ["Interne Notiz", a.notiz]];
-      $("#d-info").append(...nur.filter(x => x[1]).flatMap(([n, v]) => [el("dt", "", n), el("dd", "", v)]));
-    }
-    $("#d-delete").hidden = !verwaltet();
-    detail.showModal(); detail.scrollTop = 0;
+    knopf.textContent = k ? "Kunde anzeigen" : "Kunde anlegen";
+    const kopf = el("p", "kopf", "Termin");
+    $("#d-termin").replaceChildren(kopf, ...(a.datum ? [el("strong", "", nice(a.datum)), el("p", "", a.von ? a.von + (a.bis ? "–" + a.bis : "") + " Uhr" : "Uhrzeit offen"), el("p", "", a.ort || "Standort offen")] : [el("p", "", "Noch kein Termin festgelegt.")]));
+    $("#d-notiz").replaceChildren(el("p", "kopf", "Interne Notiz"), el("p", "", a.notiz || "Keine Notiz."));
+    // Stände und Eingaben (braucht Termin- und Notizkasten, deshalb erst hier)
+    zeigeAnsicht(a);
+    $("#d-delete").textContent = zugesagt(a) ? "Auftrag löschen" : "Anfrage löschen";
+    bearbeiten(false);
+    if (!detail.open) detail.showModal();
+    $("#d-scroll").scrollTop = 0;
   }
-  dform.addEventListener("submit", async e => {
-    e.preventDefault();
+  // Zwei Ansichten: nur lesen (Standard) oder bearbeiten. Leser können nicht umschalten.
+  function bearbeiten(an) {
+    const darf = user.rolle !== "leser";
+    dform.hidden = !an;
+    $("#d-view").hidden = an;
+    $("#d-edit").hidden = !darf;
+    $("#d-edit").textContent = an ? "Abbrechen" : "Bearbeiten";
+    $("#d-kunde").hidden = an || (!kundeVon(current) && !verwaltet());
+    $("#d-delete").hidden = !an || !verwaltet();
+  }
+  $("#d-edit").addEventListener("click", () => {
+    if (!dform.hidden) return openDetail(current);   // Abbrechen: Eingaben verwerfen
+    if (ansicht.geaendert()) {                       // noch nicht Gespeichertes ins Formular übernehmen
+      const w = ansicht.werte();
+      dform.elements.status.value = w.status;
+      $("#dstatus").dispatchEvent(new Event("change"));
+      dform.elements.auftrag.value = w.auftrag; dform.elements.zahlung.value = w.zahlung;
+      w.felder.forEach(([n, x]) => dform.elements[n].value = x.i.value);
+    }
+    bearbeiten(true);
+    $("#d-scroll").scrollTop = 0;
+  });
+  async function formSpeichern() {
     const body = { id: current.id };
     ["status", "datum", "von", "bis", "ort", "notiz"].forEach(n => body[n] = dform.elements[n].value);
     body.auftrag = $("#f-auftrag").hidden ? "" : dform.elements.auftrag.value;
+    if (!$("#f-nummern").hidden) ["auftragsnr", "rechnungsnr", "rechnungsdatum"].forEach(n => body[n] = dform.elements[n].value.trim());
+    if (!$("#f-zahlung").hidden) body.zahlung = dform.elements.zahlung.value;
     try {
       await api("speichern", body);
-      detail.close();
       if (body.status === "angenommen" && body.datum) month = new Date(body.datum + "T12:00");
-      await load();
-      say("Gespeichert.");
-    } catch (err) { fail($("#d-error"), err); }
+      await nachSpeichern();
+      return true;
+    } catch (err) { fail($("#d-error"), err); return false; }
+  }
+  dform.addEventListener("submit", e => { e.preventDefault(); formSpeichern(); });
+  // Schließen: bei ungespeicherten Änderungen erst fragen
+  const frage = $("#frage");
+  let danach = null;
+  const ungespeichert = () => dform.hidden ? ansicht.geaendert() : formWerte() !== start;
+  function schliessen(weiter) {
+    danach = typeof weiter === "function" ? weiter : null;
+    if (ungespeichert()) return frage.showModal();
+    detail.close(); if (danach) danach();
+  }
+  $("#d-x").addEventListener("click", schliessen);
+  detail.addEventListener("click", e => { if (e.target === detail) schliessen(); });
+  detail.addEventListener("cancel", e => { if (ungespeichert()) { e.preventDefault(); schliessen(); } });
+  $("#frage-zurueck").addEventListener("click", () => frage.close());
+  $("#frage-weg").addEventListener("click", () => { frage.close(); detail.close(); if (danach) danach(); });
+  $("#frage-speichern").addEventListener("click", async () => {
+    frage.close();
+    if (!await (dform.hidden ? ansicht.speichern() : formSpeichern())) return;
+    if (danach) danach();
   });
-  $("#d-close").addEventListener("click", () => detail.close());
   $("#d-delete").addEventListener("click", e => twice(e.currentTarget, async () => {
     try { await api("anfrage-weg", { id: current.id }); detail.close(); load(); } catch (err) { fail($("#d-error"), err); }
   }));
+  const neu = $("#neu"), nform = $("#n-form");
+  [...$("#kategorie").options].forEach(o => $("#nkat").add(new Option(o.textContent, o.value)));
+  $("#n-auf").addEventListener("click", () => { nform.reset(); $("#n-error").hidden = true; neu.showModal(); neu.scrollTop = 0; });
+  $("#n-close").addEventListener("click", () => neu.close());
+  nform.addEventListener("submit", async e => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(nform)), knopf = $("#n-send");
+    $("#n-error").hidden = true; knopf.disabled = true;
+    try {
+      if (!body.nachname.trim()) throw new Error("Bitte mindestens den Namen eintragen.");
+      if (!body.kategorie) throw new Error("Bitte eine Kategorie wählen.");
+      await api("auftrag-neu", body);
+      neu.close();
+      if (body.datum) month = new Date(body.datum + "T12:00");
+      aufFilter = "zu-tun"; $("#auf-suche").value = "";
+      await load();
+      say(VORSCHAU ? "Testansicht: nur vorübergehend angelegt." : "Auftrag angelegt.");
+    } catch (err) { fail($("#n-error"), err); $("#n-error").scrollIntoView({ block: "center" }); }
+    finally { knopf.disabled = false; }
+  });
   document.querySelectorAll("#tabs [data-tab]").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
   $("#m-prev").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); day = ""; render(); });
   $("#m-next").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); day = ""; render(); });
-  $("#reload").addEventListener("click", load);
+  // Die Pfeile drehen sich, solange geladen wird, mindestens aber eine volle Umdrehung
+  $("#reload").addEventListener("click", async e => {
+    const knopf = e.currentTarget;
+    if (knopf.classList.contains("dreht")) return;
+    knopf.classList.add("dreht"); knopf.setAttribute("aria-busy", "true");
+    await Promise.all([load(), new Promise(fertig => setTimeout(fertig, 800))]);
+    knopf.classList.remove("dreht"); knopf.removeAttribute("aria-busy");
+  });
   $("#logout").addEventListener("click", async () => {
     try { await api("logout", {}); setUser(null); openView("login"); } catch (e) { fail($("#org-error"), e); }
   });
