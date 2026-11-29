@@ -455,7 +455,7 @@ button.row:hover{border-color:var(--gold)}
 #reload.dreht .i{animation:drehen .8s linear infinite}
 @keyframes drehen{to{transform:rotate(360deg)}}
 #d-info small.wann{display:block;color:var(--muted);margin-top:3px}
-.result-mail{border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:700;overflow-wrap:anywhere}
+#result-text{white-space:pre-line;overflow-wrap:anywhere}
 .k-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .k-bar input{flex:1 1 220px;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
 .zahlen{display:flex;flex-wrap:wrap;gap:6px}
@@ -1129,7 +1129,6 @@ button.row:hover{border-color:var(--gold)}
   <p class="draft" id="result-demo" hidden>Testansicht in der Vorschau: Es wurde nichts gesendet. So sieht die Meldung später aus.</p>
   <h2 id="result-title"></h2>
   <p id="result-text"></p>
-  <p class="result-mail" id="result-mail" hidden></p>
   <form method="dialog"><button>Schließen</button></form>
 </dialog>
 </main>
@@ -1421,12 +1420,13 @@ button.row:hover{border-color:var(--gold)}
   const showResult = (ok, mailed, an) => {
     $("#result-demo").hidden = !VORSCHAU;
     $("#result-title").textContent = ok ? "Anfrage erfolgreich gesendet!" : "Das hat leider nicht geklappt";
+    // Zur Bestätigungsmail: "gesendet" steht nur da, wenn der Server sie wirklich verschickt hat
+    const adresse = an ? " an " + an : "";
+    const mailSatz = mailed ? "Eine Bestätigungs-E-Mail wurde" + adresse + " gesendet. Schau zur Not auch in deinem Spam-Ordner nach."
+      : "Eine Bestätigungs-E-Mail konnte" + adresse + " gerade nicht gesendet werden. Deine Anfrage ist trotzdem bei uns angekommen.";
     $("#result-text").textContent = ok
-      ? "Vielen Dank für dein Interesse und dein Vertrauen! Deine Anfrage ist bei uns eingegangen. Wir melden uns schnellstmöglich bei dir zurück."
+      ? "Vielen Dank für dein Interesse und dein Vertrauen! Deine Anfrage ist bei uns eingegangen. Wir melden uns schnellstmöglich bei dir zurück.\n\n" + mailSatz
       : "Deine Anfrage konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Bitte versuche es noch einmal oder schreib an info@knipskopf.de.";
-    // Nur behaupten, dass eine Bestätigung unterwegs ist, wenn der Server sie wirklich verschickt hat
-    $("#result-mail").hidden = !(ok && mailed);
-    $("#result-mail").textContent = "✉️ Wir haben dir eine Bestätigungs-E-Mail" + (an ? " an " + an : "") + " zugesendet. Schau zur Not auch im Spam-Ordner nach.";
     result.showModal();
   };
   form.addEventListener("submit", async e => {
