@@ -455,6 +455,7 @@ button.row:hover{border-color:var(--gold)}
 #reload.dreht .i{animation:drehen .8s linear infinite}
 @keyframes drehen{to{transform:rotate(360deg)}}
 #d-info small.wann{display:block;color:var(--muted);margin-top:3px}
+.result-mail{border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:700;overflow-wrap:anywhere}
 .k-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .k-bar input{flex:1 1 220px;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px}
 .zahlen{display:flex;flex-wrap:wrap;gap:6px}
@@ -1128,6 +1129,7 @@ button.row:hover{border-color:var(--gold)}
   <p class="draft" id="result-demo" hidden>Testansicht in der Vorschau: Es wurde nichts gesendet. So sieht die Meldung später aus.</p>
   <h2 id="result-title"></h2>
   <p id="result-text"></p>
+  <p class="result-mail" id="result-mail" hidden></p>
   <form method="dialog"><button>Schließen</button></form>
 </dialog>
 </main>
@@ -1174,7 +1176,7 @@ button.row:hover{border-color:var(--gold)}
 
   <h3>4. Anfrageformular</h3>
   <p>Wenn du eine Anfrage sendest, verarbeite ich Vorname, Name, E-Mail-Adresse, Kategorie, gewünschte Art der Kontaktaufnahme, bei telefonischem Rückruf die Rückrufzeit sowie, falls angegeben, Telefonnummer und Nachricht. Zweck ist die Bearbeitung deiner Anfrage. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO (Vorbereitung eines Vertrags), sonst Art. 6 Abs. 1 Buchst. f DSGVO (Interesse an der Beantwortung von Anfragen). Ohne die Pflichtangaben kann die Anfrage nicht gesendet werden; alles andere ist freiwillig.</p>
-  <p>Die Angaben werden verschlüsselt übertragen, im internen Bereich gespeichert und per E-Mail an info@knipskopf.de geschickt. An deine Adresse geht eine automatische Eingangsbestätigung. Um Missbrauch zu begrenzen, werden aus IP-Adresse und E-Mail-Adresse gebildete Prüfwerte gespeichert und nach 24 Stunden bei der nächsten Nutzung gelöscht.</p>
+  <p>Die Angaben werden verschlüsselt übertragen, im internen Bereich gespeichert und per E-Mail an info@knipskopf.de geschickt. An deine Adresse geht eine automatische Eingangsbestätigung mit einer Übersicht deiner Angaben. Um Missbrauch zu begrenzen, werden aus IP-Adresse und E-Mail-Adresse gebildete Prüfwerte gespeichert und nach 24 Stunden bei der nächsten Nutzung gelöscht.</p>
 
   <h3>5. Aufträge und Kundenkartei</h3>
   <p>Kommt es zu einem Auftrag, verarbeite ich außerdem Termin, Ort, Bearbeitungs- und Zahlungsstand, Auftrags- und Rechnungsnummer, Rechnungsdatum, interne Notizen sowie die Daten, die zur Durchführung und Abrechnung nötig sind. Bestehende oder wiederkehrende Kunden nehme ich in eine interne Kundenkartei auf: Firmenname, Name der Ansprechperson, E-Mail-Adresse, Telefonnummer, Anschrift, Notiz sowie die Anzahl der Anfragen und vereinbarten Termine. Vereinbarst du einen Auftrag telefonisch, per Nachricht oder persönlich, trage ich Name, Kontaktdaten, Art des Auftrags und Termin selbst ein. Die Angaben stammen aus deinen Anfragen oder aus dem persönlichen, telefonischen oder schriftlichen Kontakt mit dir. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO und für die Pflege der Kundenbeziehung Art. 6 Abs. 1 Buchst. f DSGVO.</p>
@@ -1416,12 +1418,15 @@ button.row:hover{border-color:var(--gold)}
   ["input", "change"].forEach(t => form.addEventListener(t, paint));
   paint();
   syncArt();
-  const showResult = (ok, mailed) => {
+  const showResult = (ok, mailed, an) => {
     $("#result-demo").hidden = !VORSCHAU;
     $("#result-title").textContent = ok ? "Anfrage erfolgreich gesendet!" : "Das hat leider nicht geklappt";
     $("#result-text").textContent = ok
-      ? "Vielen Dank für dein Interesse und dein Vertrauen! " + (mailed ? "Wir haben dir eine Bestätigung per E-Mail geschickt (schau zur Not auch im Spam-Ordner nach)" : "Deine Anfrage ist bei uns eingegangen") + ". Wir melden uns schnellstmöglich bei dir zurück."
+      ? "Vielen Dank für dein Interesse und dein Vertrauen! Deine Anfrage ist bei uns eingegangen. Wir melden uns schnellstmöglich bei dir zurück."
       : "Deine Anfrage konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Bitte versuche es noch einmal oder schreib an info@knipskopf.de.";
+    // Nur behaupten, dass eine Bestätigung unterwegs ist, wenn der Server sie wirklich verschickt hat
+    $("#result-mail").hidden = !(ok && mailed);
+    $("#result-mail").textContent = "✉️ Wir haben dir eine Bestätigungs-E-Mail" + (an ? " an " + an : "") + " zugesendet. Schau zur Not auch im Spam-Ordner nach.";
     result.showModal();
   };
   form.addEventListener("submit", async e => {
@@ -1449,8 +1454,9 @@ button.row:hover{border-color:var(--gold)}
       }
     } catch (err) { ok = false; }
     send.disabled = false;
+    const an = form.elements.email.value.trim();
     if (ok) { form.reset(); syncArt(); paint(); }
-    showResult(ok, mailed);
+    showResult(ok, mailed, an);
   });
   // ---------- Login und Organisation ----------
   const STATUS = { offen: "Offen", zurueckgemeldet: "Zurückgemeldet", angenommen: "Angenommen", abgelehnt: "Abgelehnt", abgeschlossen: "Abgeschlossen" };

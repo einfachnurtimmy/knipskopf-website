@@ -123,6 +123,36 @@ async function mail(env, { an, betreff, text, antwortAn, absender, automatisch }
 }
 let notfall = [];                                          // Mail-Bremse, falls die Datenbank ausfällt
 
+// ---------- Bestätigung an den Kunden ----------
+// Die Adresse im Formular kann jeder eintippen. Deshalb wird nur Unverdächtiges wiederholt,
+// damit niemand über die Bestätigung fremden Leuten Links oder Werbung schicken kann.
+const NAME_OK = /^\p{L}[\p{L} '\-]{0,29}$/u;
+const TELEFON_OK = /^[+0-9 ()\/\-]{5,30}$/;
+const LINK = /(https?:|www\.|@|[\p{L}0-9\-]+\.\p{L}{2,})/iu;
+function bestaetigung(a, wann, akte) {
+  const nachricht = a.nachricht.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
+  const zeilen = [
+    ['Gesendet am', wann + ' Uhr'],
+    ['Name', [a.vorname, a.name].filter(n => NAME_OK.test(n)).join(' ')],
+    ['Telefon', TELEFON_OK.test(a.telefon) ? a.telefon : ''],
+    ['Kategorie', a.kategorie],
+    ['Kontakt per', a.kontaktart],
+    ['Rückrufzeit', a.rueckruf],
+    ['Kundenakte', akte ? 'Du hast eingewilligt (widerrufbar per E-Mail an ' + POSTFACH + ')' : 'Keine Einwilligung'],
+  ].filter(z => z[1]).map(([k, v]) => `${k}: ${v}`);
+  const wortlaut = !nachricht ? '' : LINK.test(nachricht)
+    ? '\n\nDeine Nachricht ist ebenfalls angekommen. Weil sie einen Link oder eine Adresse enthält, wiederholen wir sie hier aus Sicherheitsgründen nicht.'
+    : '\n\nDeine Nachricht:\n' + (nachricht.length > 600 ? nachricht.slice(0, 600) + ' …' : nachricht);
+  const anrede = NAME_OK.test(a.vorname) ? `Hallo ${a.vorname},` : 'Hallo,';
+  return `${anrede}\n\nvielen Dank für deine Anfrage – schön, dass du an KNIPSKOPF gedacht hast!\n\n`
+    + 'Deine Nachricht ist gut bei mir angekommen. Ich schaue sie mir in Ruhe an und melde mich so schnell wie möglich bei dir, '
+    + 'damit wir gemeinsam planen können, wie wir deinen Moment festhalten. Ich freue mich darauf!\n\n'
+    + 'Deine Anfrage im Überblick\n--------------------------\n' + zeilen.join('\n') + wortlaut
+    + '\n\nStimmt etwas nicht oder fällt dir noch etwas ein? Antworte einfach auf diese E-Mail.\n\n'
+    + `Bis bald und viele Grüße\nTim Wiener\nKNIPSKOPF – by Tim Wiener\n${POSTFACH}\nInstagram: https://www.instagram.com/einfach_nur_knipskopf\n\n`
+    + '--\nDiese Bestätigung wurde automatisch verschickt. Falls du keine Anfrage gestellt hast, kannst du sie einfach ignorieren.\n';
+}
+
 // ---------- Kontaktformular ----------
 async function kontakt(request, env) {
   const nein = code => json({ ok: false, bestaetigt: false }, code);
@@ -173,29 +203,28 @@ async function kontakt(request, env) {
   }
 
   const wann = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // An dich: alles, was auch in der Organisation steht
   const gemailt = await mail(env, {
-    an: POSTFACH, absender: 'KNIPSKOPF Website', antwortAn: email, betreff: 'Anfrage: ' + anfrage.kategorie,
-    text: `Neue Anfrage über die Website\n\nEingegangen: ${wann} Uhr\nVorname: ${vorname}\nName: ${name}\nE-Mail: ${email}\nTelefon: ${telefon || '-'}\n`
+    an: POSTFACH, absender: 'KNIPSKOPF Website', antwortAn: email, betreff: `Neue Anfrage ${vorname} ${name}`,
+    text: `Neue Anfrage über die Website\n\nEingang: ${wann} Uhr\nVorname: ${vorname}\nName: ${name}\nE-Mail: ${email}\nTelefon: ${telefon || 'nicht angegeben'}\n`
       + `Kategorie: ${anfrage.kategorie}\nKontakt per: ${anfrage.kontaktart}\n` + (anfrage.rueckruf ? `Rückrufzeit: ${anfrage.rueckruf}\n` : '')
-      + `Einwilligung Kundenakte: ${akte ? 'Ja' : 'Nein'}\n`
-      + `\nNachricht:\n${text || '-'}\n`,
+      + `\nNachricht:\n${text || 'keine'}\n\n`
+      + `Datenschutzerklärung: zur Kenntnis genommen\n`
+      + `Einwilligung Kundenakte: ${akte ? `Ja (am ${wann} Uhr)` : 'Nein'}\n\n`
+      + 'Anfragestatus: Offen\nAuftragsstatus: Noch kein Auftrag\nTermin: Noch kein Termin festgelegt\nInterne Notiz: Keine Notiz\n'
+      + (gespeichert ? '' : '\nACHTUNG: Die Anfrage konnte nicht in der Organisation gespeichert werden. Diese E-Mail ist die einzige Kopie.\n'),
   });
   if (!gespeichert && !gemailt) return nein(500);
 
-  // Eingangsbestätigung, gedeckelt gegen Missbrauch
+  // Eingangsbestätigung an den Kunden, gedeckelt gegen Missbrauch
   let bestaetigt = false;
   if (db && von) {
     try {
       const an = await sha(email.toLowerCase());
       if (await reserviere(db, 'best_an', an, 3, 86400) && await reserviere(db, 'best_von', von, 5, 86400) && await reserviere(db, 'best_gesamt', '*', 100, 86400)) {
-        // Nur ein schlichter Vorname kommt in die Anrede, sonst nichts aus dem Formular
-        const anrede = /^\p{L}[\p{L} '\-]{0,29}$/u.test(vorname) ? `Hallo ${vorname},` : 'Hallo,';
         bestaetigt = await mail(env, {
-          an: email, absender: 'KNIPSKOPF', antwortAn: POSTFACH, automatisch: true, betreff: 'Deine Anfrage bei KNIPSKOPF ist angekommen',
-          text: `${anrede}\n\nvielen Dank für deine Anfrage und dein Vertrauen!\n\n`
-            + 'Alles hat geklappt: Deine Nachricht ist gut bei uns angekommen. Wir schauen sie uns an und melden uns schnellstmöglich bei dir zurück.\n\n'
-            + 'Bis bald und viele Grüße\nTim Wiener\nKNIPSKOPF – by Tim Wiener\ninfo@knipskopf.de\nInstagram: https://www.instagram.com/einfach_nur_knipskopf\n\n'
-            + '--\nDiese Bestätigung wurde automatisch verschickt. Falls du keine Anfrage gestellt hast, kannst du sie einfach ignorieren.\n',
+          an: email, absender: 'KNIPSKOPF', antwortAn: POSTFACH, automatisch: true, betreff: 'Vielen Dank für deine Anfrage bei KNIPSKOPF',
+          text: bestaetigung(anfrage, wann, akte),
         });
       }
     } catch (e) { console.log('Bestätigung fehlgeschlagen', e.message); }
