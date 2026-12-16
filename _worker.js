@@ -82,6 +82,7 @@ async function nummer(db, art, id) {
   const z = await db.prepare('SELECT n FROM nummern WHERE id = ? AND art = ?').bind(id, art).first();
   return art + '-' + String(z.n).padStart(4, '0');
 }
+const anzahlWort = n => n === 1 ? '1 Preis' : n + ' Preise';
 const KUERZEL = { anfrage: 'AN', auftrag: 'A', kunde: 'KD', termin: 'T' };
 // Datensätze ohne Nummer bekommen eine, in der Reihenfolge ihres Anlegens (ein Befehl je Art)
 const nachnummerieren = (db, tabelle, art, feld, wo = '1') => db.prepare(`INSERT OR IGNORE INTO nummern (id, art, n)
@@ -353,7 +354,7 @@ async function api(request, env) {
     if (herkunft && herkunft !== url.origin) throw new Fehler('Ungültige Anfrage.', 403);
     const roh = await koerper(request, 20000);
     try { ein = JSON.parse(new TextDecoder().decode(roh)) || {}; } catch (e) { ein = {}; }
-  } else if (!['status', 'daten', 'protokoll'].includes(aktion)) throw new Fehler('Ungültige Anfrage.', 405);
+  } else if (!['status', 'daten', 'protokoll', 'preise'].includes(aktion)) throw new Fehler('Ungültige Anfrage.', 405);
   const wert = (n, max = 200) => ['string', 'number'].includes(typeof ein[n]) ? String(ein[n]).trim().slice(0, max) : '';
 
   const db = await datenbank(env);
@@ -361,6 +362,12 @@ async function api(request, env) {
   const ohneKonten = async () => !(await db.prepare('SELECT 1 AS x FROM benutzer LIMIT 1').first());
 
   if (aktion === 'status') return json({ ok: true, user: ich ? { name: ich.name, rolle: ich.rolle, anzeige: await anzeigeVon(db, ich.name) } : null, csrf: ich ? ich.csrf : '', einrichtung: await ohneKonten() });
+
+  // Preise sind öffentlich lesbar (stehen ja auf der Website); geändert werden sie nur von Admin und Orga
+  if (aktion === 'preise') {
+    const z = await db.prepare("SELECT wert FROM einstellungen WHERE name = 'preise'").first();
+    return json({ ok: true, preise: z ? JSON.parse(z.wert) : {} });
+  }
 
   if (aktion === 'einrichten' || aktion === 'login') {
     const von = await anschluss(db, request);
@@ -564,6 +571,24 @@ async function api(request, env) {
 
   // ---- Nur Admin und Orga ----
   darf(VERWALTEN);
+  if (aktion === 'preise-speichern') {
+    const roh = ein.preise;
+    if (!roh || typeof roh !== 'object' || Array.isArray(roh) || Object.keys(roh).length > 60) throw new Fehler('Ungültige Preise.');
+    const neu = {};
+    for (const [id, p] of Object.entries(roh)) {
+      if (!/^[a-z0-9-]{1,40}$/.test(id) || !p || typeof p !== 'object') throw new Fehler('Ungültige Preise.');
+      if (p.anfrage === true) { neu[id] = { anfrage: true }; continue; }
+      const betrag = typeof p.betrag === 'number' ? p.betrag : NaN;
+      if (!Number.isFinite(betrag) || betrag <= 0 || betrag > 99999) throw new Fehler('Bitte bei jedem Preis einen Betrag zwischen 0,01 und 99.999 € eintragen oder „Auf Anfrage“ ankreuzen.');
+      neu[id] = { betrag: Math.round(betrag * 100) / 100 };
+    }
+    const z = await db.prepare("SELECT wert FROM einstellungen WHERE name = 'preise'").first();
+    const alt = z ? JSON.parse(z.wert) : {};
+    const geaendert = Object.keys(neu).filter(id => JSON.stringify(alt[id] ?? null) !== JSON.stringify(neu[id])).length;
+    await db.prepare("INSERT OR REPLACE INTO einstellungen (name, wert) VALUES ('preise', ?)").bind(JSON.stringify(neu)).run();
+    if (geaendert) await protokolliere(db, ich.name, 'bearbeitet', 'preis', 'preise', 'Geändert: ' + anzahlWort(geaendert), 'Preise');
+    return json({ ok: true });
+  }
   const name = wert('name', 60).toLowerCase();
   if (aktion === 'benutzer-neu') {
     const pw = wert('passwort'), rolle = wert('rolle', 20);

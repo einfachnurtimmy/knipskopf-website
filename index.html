@@ -484,6 +484,14 @@ button.row:hover{border-color:var(--gold)}
 #a-chart .achse{stroke:rgba(255,255,255,.2)}#a-chart .linie{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
 #a-chart .flaeche{fill:rgba(255,184,20,.14)}#a-chart .messpunkt{fill:var(--gold);opacity:0}#a-chart .messpunkt:hover{opacity:1}
 .a-achse{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted)}
+.preis-zeile{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+.preis-name small{display:block;color:var(--muted);font-size:12.5px}
+.preis-eingabe{display:flex;align-items:center;gap:8px}
+.preis-eingabe input{width:130px;min-height:44px;font:inherit;font-size:16px;text-align:right;color:var(--text);background:#08090b;border:1.5px solid var(--line);border-radius:9px;padding:8px 12px}
+.preis-eingabe input:disabled{opacity:.35}.preis-einheit.aus{opacity:.35}
+.preis-anfrage{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.preis-anfrage input{width:20px;height:20px;accent-color:var(--gold)}
+#preise-send{align-self:flex-start}
+@media (min-width:700px){.preis-zeile{grid-template-columns:minmax(0,1fr) auto 150px;align-items:center;gap:16px}}
 .formdialog .stack{text-align:left;margin-top:14px}
 .legal.formdialog form button{border:0}
 .wahl{border:0;display:flex;flex-wrap:wrap;gap:8px 20px}.wahl legend{font-weight:700;margin-bottom:4px}
@@ -922,44 +930,44 @@ button.row:hover{border-color:var(--gold)}
         <h2>Fair und übersichtlich.</h2>
         <p>Wähle ein Paket oder buche nur das, was du brauchst.</p>
       </div>
-      <!-- Preise ändern: einfach die Zahl zwischen <b> und </b> anpassen -->
+      <!-- Preise werden im Bereich Organisation → Preise geändert; die Zahlen hier sind die Standardwerte -->
       <div class="prices">
         <div class="price reveal">
           <h3>Veranstaltungsfotografie</h3>
           <p>Fotografieren inklusive Bildauswahl und Bearbeitung</p>
           <ul>
-            <li><span>1 Stunde</span><b>89 €</b></li>
-            <li><span>2 Stunden</span><b>169 €</b></li>
-            <li><span>4 Stunden</span><b>339 €</b></li>
-            <li><span>8 Stunden</span><b>629 €</b></li>
-            <li><span>Jede weitere Stunde</span><b>99 €</b></li>
+            <li data-preis="ver-1h"><span>1 Stunde</span><b>89 €</b></li>
+            <li data-preis="ver-2h"><span>2 Stunden</span><b>169 €</b></li>
+            <li data-preis="ver-4h"><span>4 Stunden</span><b>339 €</b></li>
+            <li data-preis="ver-8h"><span>8 Stunden</span><b>629 €</b></li>
+            <li data-preis="ver-weitere"><span>Jede weitere Stunde</span><b>99 €</b></li>
           </ul>
         </div>
         <div class="price reveal">
           <h3>Werbe- &amp; Businessfotografie</h3>
           <p>Für Selbstständige und Unternehmen</p>
           <ul>
-            <li><span>Produkt- &amp; Werbefotografie</span><b>auf Anfrage</b></li>
-            <li><span>Firmenfotografie</span><b>auf Anfrage</b></li>
+            <li data-preis="bus-produkt"><span>Produkt- &amp; Werbefotografie</span><b>auf Anfrage</b></li>
+            <li data-preis="bus-firma"><span>Firmenfotografie</span><b>auf Anfrage</b></li>
           </ul>
         </div>
         <div class="price reveal">
           <h3>Reels &amp; Social Media</h3>
           <p>Dreh und Schnitt aus einer Hand</p>
           <ul>
-            <li><span>1 Reel inkl. Schnitt</span><b>149 €</b></li>
-            <li><span>3 Reels</span><b>399 €</b></li>
-            <li><span>5 Reels</span><b>599 €</b></li>
+            <li data-preis="reel-1"><span>1 Reel inkl. Schnitt</span><b>149 €</b></li>
+            <li data-preis="reel-3"><span>3 Reels</span><b>399 €</b></li>
+            <li data-preis="reel-5"><span>5 Reels</span><b>599 €</b></li>
           </ul>
         </div>
         <div class="price reveal">
           <h3>Einzeln buchbar</h3>
           <p>Nur das, was du brauchst</p>
           <ul>
-            <li><span>Nur Fotografieren<small>Bilder unbearbeitet</small></span><b>69 € / Std.</b></li>
-            <li><span>Nur Filmen<small>Rohmaterial ohne Schnitt</small></span><b>79 € / Std.</b></li>
-            <li><span>Persönliches Fotoshooting für Privatkunden<small>(Portraits, Familienfotos o. Ä.)</small></span><b>auf Anfrage</b></li>
-            <li><span>Anfahrt</span><b>auf Anfrage</b></li>
+            <li data-preis="einz-foto" data-einheit=" / Std."><span>Nur Fotografieren<small>Bilder unbearbeitet</small></span><b>69 € / Std.</b></li>
+            <li data-preis="einz-film" data-einheit=" / Std."><span>Nur Filmen<small>Rohmaterial ohne Schnitt</small></span><b>79 € / Std.</b></li>
+            <li data-preis="einz-privat"><span>Persönliches Fotoshooting für Privatkunden<small>(Portraits, Familienfotos o. Ä.)</small></span><b>auf Anfrage</b></li>
+            <li data-preis="einz-anfahrt"><span>Anfahrt</span><b>auf Anfrage</b></li>
           </ul>
         </div>
       </div>
@@ -1085,6 +1093,7 @@ button.row:hover{border-color:var(--gold)}
         <button type="button" class="nav-item" data-tab="auftraege" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#auftrag"/></svg><span>Aufträge</span></button>
         <button type="button" class="nav-item" data-tab="kunden" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#kartei"/></svg><span>Kunden</span></button>
         <button type="button" class="nav-item" data-tab="aktivitaet" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#pulse"/></svg><span>Aktivitäten</span></button>
+        <button type="button" class="nav-item" data-tab="preise" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#coins"/></svg><span>Preise</span></button>
         <button type="button" class="nav-item" data-tab="konten" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#people"/></svg><span>Benutzer</span></button>
       </div>
     </aside>
@@ -1158,6 +1167,14 @@ button.row:hover{border-color:var(--gold)}
           <p class="leise">Das Protokoll wird automatisch geführt. Einträge kann niemand in der App ändern oder löschen.</p>
         </aside>
       </div>
+    </div>
+    <div id="tab-preise" hidden>
+      <p class="leise">Hier änderst du die Preise, die auf der Website unter „Preise“ stehen. Betrag eintragen oder „Auf Anfrage“ ankreuzen. Gespeichertes ist sofort online.</p>
+      <form id="preise-form" class="stack" novalidate>
+        <div id="preise-gruppen" class="spalte"></div>
+        <p class="form-hint" id="preise-fehler" role="alert" hidden></p>
+        <button class="btn btn-gold" id="preise-send">Preise speichern</button>
+      </form>
     </div>
     <div id="tab-konten" hidden>
       <div id="admin-only">
@@ -1683,7 +1700,7 @@ button.row:hover{border-color:var(--gold)}
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 
   // Beispieldaten, nur für die Testansicht
-  const demo = { user: null, nr: 3, anfragen: [], kunden: [], termine: [], protokoll: [], benutzer: [{ name: "beispiel-admin", rolle: "admin", haupt: true }, { name: "beispiel-orga", rolle: "orga" }, { name: "beispiel-mitarbeiter", rolle: "mitarbeiter" }, { name: "beispiel-leser", rolle: "leser" }] };
+  const demo = { user: null, preise: {}, nr: 3, anfragen: [], kunden: [], termine: [], protokoll: [], benutzer: [{ name: "beispiel-admin", rolle: "admin", haupt: true }, { name: "beispiel-orga", rolle: "orga" }, { name: "beispiel-mitarbeiter", rolle: "mitarbeiter" }, { name: "beispiel-leser", rolle: "leser" }] };
   const demoEntry = extra => Object.assign({ id: String(Math.random()), eingang: new Date().toISOString(), status: "offen", vorname: "Beispiel", name: "Anfrage", email: "test@example.com", telefon: "", kategorie: "Sonstiges", kontaktart: "E-Mail", rueckruf: "", nachricht: "", datum: "", von: "", bis: "", ort: "", notiz: "", status_von: "", status_am: "", verlauf: [] }, extra);
   function demoDone(wer, status) {
     const wann = new Date().toISOString();
@@ -1774,6 +1791,8 @@ button.row:hover{border-color:var(--gold)}
     if (action === "kunde-archiv") { const k = demo.kunden.find(x => x.id === body.id); k.archiviert = body.archiviert === "1"; demoLog("bearbeitet", "kunde", k.nr, k.id, k.archiviert ? "Kunde archiviert" : "Kunde aus dem Archiv geholt"); }
     if (action === "termin-speichern") demoTermin(body);
     if (action === "termin-weg") { demo.termine = demo.termine.filter(t => t.id !== body.id); demoLog("geloescht", "termin", "Termin", body.id, "Termin gelöscht"); }
+    if (action === "preise") return { preise: demo.preise };
+    if (action === "preise-speichern") { demo.preise = body.preise; demoLog("bearbeitet", "preis", "Preise", "preise", "Geändert: Preise"); }
     if (action === "protokoll") return { eintraege: demo.protokoll.map(x => ({ ...x })) };
     if (action === "speichern") {
       const a = demo.anfragen.find(x => x.id === body.id), n = a.verlauf.length; demoSave(body);
@@ -1855,7 +1874,7 @@ button.row:hover{border-color:var(--gold)}
   const stamp = s => new Date(s).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const SEITEN = { anfragen: ["Anfragen", "Neue Anfragen • Rückmeldungen • Status"], kalender: ["Kalender", "Termine • Shootings • Projekte"],
     auftraege: ["Aufträge", "Termine • Rechnungen • Archiv"], kunden: ["Kunden", "Kundenkartei • Kontakte • Anfragen"],
-    aktivitaet: ["Aktivitäten", "Benutzeraktionen • Änderungen • Verlauf"], konten: ["Benutzer", "Konten • Rollen • Passwort"] };
+    aktivitaet: ["Aktivitäten", "Benutzeraktionen • Änderungen • Verlauf"], preise: ["Preise", "Website • Pakete • Auf Anfrage"], konten: ["Benutzer", "Konten • Rollen • Passwort"] };
   const menue = offen => { $(".org-side").classList.toggle("offen", offen); $("#org-menue").setAttribute("aria-expanded", offen); };
   function seitenKopf(name) {
     const [titelText, unter] = SEITEN[name], eigenes = name === "konten" && !verwaltet();
@@ -1871,7 +1890,7 @@ button.row:hover{border-color:var(--gold)}
     tab = name; seitenKopf(name); menue(false);
     document.querySelectorAll("#tabs [data-tab]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tab === name));
     kopfKnoepfe(name);
-    ["anfragen", "kalender", "auftraege", "kunden", "aktivitaet", "konten"].forEach(n => $("#tab-" + n).hidden = n !== name);
+    ["anfragen", "kalender", "auftraege", "kunden", "aktivitaet", "preise", "konten"].forEach(n => $("#tab-" + n).hidden = n !== name);
     if (name === "kalender" && user) renderKalender();   // erst sichtbar lässt sich zum richtigen Tag rollen
   }
   // Neu = offene Anfrage, die dieses Konto noch nie geöffnet hat. Sobald irgendwer den Status ändert, gilt sie für alle als gelesen.
@@ -2251,9 +2270,73 @@ button.row:hover{border-color:var(--gold)}
     try { await api("termin-weg", { id: terminAktuell.id }); tdialog.close(); await load(); say(VORSCHAU ? "Testansicht: nur vorübergehend." : "Termin gelöscht."); } catch (err) { fail($("#t-error"), err); }
   }));
 
+  // ---------- Preise ----------
+  // Die Standardwerte stehen im HTML der Preisseite; geänderte Werte kommen vom Server und überschreiben sie.
+  const preisZeilen = [...document.querySelectorAll("#preise li[data-preis]")];
+  preisZeilen.forEach(li => { li.dataset.standard = li.querySelector("b").textContent; });
+  const geld = n => n.toLocaleString("de-DE", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+  let preiseStand = {};
+  function preiseAnwenden(p) {
+    preiseStand = p || {};
+    preisZeilen.forEach(li => {
+      const w = preiseStand[li.dataset.preis], b = li.querySelector("b");
+      b.textContent = !w ? li.dataset.standard : w.anfrage ? "auf Anfrage" : geld(w.betrag) + " €" + (li.dataset.einheit || "");
+    });
+  }
+  // Wert einer Zeile: gespeichert, sonst aus dem Standardtext gelesen
+  function preisWert(li) {
+    const w = preiseStand[li.dataset.preis];
+    if (w) return w;
+    const m = li.dataset.standard.match(/(\d+(?:,\d+)?)/);
+    return m ? { betrag: Number(m[1].replace(",", ".")) } : { anfrage: true };
+  }
+  const eingabeFelder = new Map();
+  function baueEditor() {
+    if (!verwaltet() || $("#preise-form").dataset.fertig === JSON.stringify(preiseStand) || $("#preise-form").contains(document.activeElement)) return;
+    $("#preise-form").dataset.fertig = JSON.stringify(preiseStand); eingabeFelder.clear();
+    $("#preise-gruppen").replaceChildren(...[...document.querySelectorAll("#preise .price")].map(g => {
+      const karteEl = karte(g.querySelector("h3").textContent);
+      [...g.querySelectorAll("li[data-preis]")].forEach(li => {
+        const w = preisWert(li), id = li.dataset.preis, zeile = el("div", "preis-zeile");
+        const name = li.querySelector("span"), l = el("label", "preis-name"); l.htmlFor = "pr-" + id;
+        l.append(name.firstChild.textContent.trim());
+        if (name.querySelector("small")) l.append(el("small", "", name.querySelector("small").textContent));
+        const feld = el("input"); feld.id = "pr-" + id; feld.type = "text"; feld.inputMode = "decimal"; feld.autocomplete = "off"; feld.maxLength = 9;
+        feld.value = w.anfrage ? "" : geld(w.betrag);
+        const einheit = el("span", "preis-einheit", "€" + (li.dataset.einheit || ""));
+        const box = el("label", "preis-anfrage"), haken = el("input"); haken.type = "checkbox"; haken.checked = !!w.anfrage; haken.id = "pa-" + id;
+        box.append(haken, "Auf Anfrage");
+        const sync = () => { feld.disabled = haken.checked; einheit.classList.toggle("aus", haken.checked); };
+        haken.addEventListener("change", () => { sync(); if (!haken.checked) feld.focus(); });
+        sync();
+        eingabeFelder.set(id, { feld, haken });
+        zeile.append(l, el("span", "preis-eingabe", ""), box);
+        zeile.querySelector(".preis-eingabe").append(feld, einheit);
+        karteEl.append(zeile);
+      });
+      return karteEl;
+    }));
+  }
+  $("#preise-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const neu = {};
+    for (const [id, { feld, haken }] of eingabeFelder) {
+      if (haken.checked) { neu[id] = { anfrage: true }; continue; }
+      const n = Number(feld.value.trim().replace(/\./g, "").replace(",", "."));
+      if (!feld.value.trim() || !Number.isFinite(n) || n <= 0) { fail($("#preise-fehler"), new Error("Bitte bei jedem Preis einen Betrag eintragen oder „Auf Anfrage“ ankreuzen.")); feld.focus(); return; }
+      neu[id] = { betrag: n };
+    }
+    try {
+      await api("preise-speichern", { preise: neu });
+      preiseAnwenden(neu); $("#preise-fehler").hidden = true; delete $("#preise-form").dataset.fertig; baueEditor();
+      say(VORSCHAU ? "Testansicht: nur vorübergehend gespeichert." : "Preise gespeichert – sie sind jetzt online.");
+    } catch (err) { fail($("#preise-fehler"), err); }
+  });
+  api("preise").then(r => preiseAnwenden(r.preise)).catch(() => {});
+
   // ---------- Aktivitätenprotokoll (nur lesen) ----------
   const ARTEN_LOG = { erstellt: "Erstellt", bearbeitet: "Bearbeitet", geloescht: "Gelöscht", geplant: "Geplant", abgeschlossen: "Abgeschlossen", anfrage: "Anfrage beantwortet" };
-  const DINGE = { anfrage: "eine Anfrage", auftrag: "einen Auftrag", kunde: "einen Kunden", termin: "einen Termin", konto: "ein Konto" };
+  const DINGE = { preis: "die Preise", anfrage: "eine Anfrage", auftrag: "einen Auftrag", kunde: "einen Kunden", termin: "einen Termin", konto: "ein Konto" };
   const satzZu = x => x.name + " hat " + (x.art === "erstellt" && x.typ === "kunde" ? "einen neuen Kunden angelegt"
     : x.art === "anfrage" ? "eine Anfrage beantwortet" : x.art === "geplant" && x.typ === "auftrag" ? "einen Termin zu einem Auftrag geplant"
     : (DINGE[x.typ] || "etwas") + " " + ({ erstellt: "erstellt", bearbeitet: "bearbeitet", geloescht: "gelöscht", geplant: "geplant", abgeschlossen: "abgeschlossen" })[x.art]) + ".";
@@ -2418,6 +2501,8 @@ button.row:hover{border-color:var(--gold)}
 
     // Aktivitäten: nur für Admin und Orga
     document.querySelector('[data-tab="aktivitaet"]').hidden = !darf;
+    document.querySelector('[data-tab="preise"]').hidden = !darf;
+    if (darf) baueEditor();
     renderAktivitaet();
 
     $("#users").replaceChildren(...data.benutzer.map(u => {
